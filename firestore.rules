@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return isSignedIn() && resource.data.user_id == request.auth.uid;
+    }
+
+    function isOwnerOnCreate() {
+      return isSignedIn() && request.resource.data.user_id == request.auth.uid;
+    }
+
+    match /receipts/{receiptId} {
+      allow read, update, delete: if isOwner();
+      allow create: if isOwnerOnCreate();
+    }
+
+    match /groups/{groupId} {
+      allow read, update, delete: if isOwner();
+      allow create: if isOwnerOnCreate();
+    }
+
+    match /identity_signals/{signalId} {
+      allow read, update, delete: if isOwner();
+      allow create: if isOwnerOnCreate();
+    }
+
+    match /email_aliases/{aliasId} {
+      allow read, update, delete: if isOwner();
+      allow create: if isOwnerOnCreate();
+    }
+
+    match /phone_aliases/{aliasId} {
+      allow read, update, delete: if isOwner();
+      allow create: if isOwnerOnCreate();
+    }
+
+    match /inbound_emails/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    match /user_settings/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // SMS conversations are server-managed (Admin SDK); deny client access.
+    match /sms_conversations/{id} {
+      allow read, write: if false;
+    }
+
+    // Activity events are server-managed; deny direct client access.
+    match /user_activity/{uid}/events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /irs_mileage_rates/{rateId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Signals are owned by user_id. Match rows live under the monitor and are
+    // written by the API (Admin SDK); clients may read their own.
+    match /monitors/{monitorId} {
+      allow read: if isOwner();
+      allow create: if isOwnerOnCreate();
+      allow update, delete: if isOwner();
+
+      match /matches/{matchId} {
+        allow read: if isSignedIn() &&
+          get(/databases/$(database)/documents/monitors/$(monitorId)).data.user_id == request.auth.uid;
+        allow write: if false;
+      }
+    }
+
+    match /alerts/{alertId} {
+      allow read: if isOwner();
+      allow write: if false;
+    }
+  }
+}

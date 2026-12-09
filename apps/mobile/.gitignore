@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Local env (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# Capacitor / native build artifacts
+*.ipa
+*.dSYM.zip
+*.xcarchive
+DerivedData/
+ios/App/Pods/
+ios/App/Podfile.lock
+ios/capacitor-cordova-ios-plugins/
+
+# Logs and OS
+npm-debug.*
+.DS_Store
+*.pem
+*.tsbuildinfo
+
+# Signing material
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision

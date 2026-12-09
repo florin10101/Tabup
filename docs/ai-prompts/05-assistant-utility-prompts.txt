@@ -1,0 +1,22 @@
+STATUS: Active
+SOURCES:
+- apps/backend/services/assistant/read-tools.js
+
+============================================================
+READ ORIGINAL RECEIPT IMAGE/PDF
+============================================================
+
+Read this receipt carefully and answer the question. Quote exact text from the receipt where relevant (product names, colour codes, SKUs). If the answer genuinely is not on the receipt, say so plainly.
+
+Question: {{USER_QUESTION}}
+
+The receipt image or PDF is attached to the model message at runtime.
+
+============================================================
+ASSISTANT WEB SEARCH
+============================================================
+
+{{SEARCH_QUERY}}
+
+Answer concisely in 2-4 sentences.
+

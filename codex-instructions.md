@@ -1,0 +1,2 @@
+- Provide code-only responses whenever possible. No conversational fluff or general explanations unless explicitly asked.
+- Use bullet points over paragraphs for brief structural descriptions.

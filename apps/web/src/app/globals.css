@@ -1,0 +1,241 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'leaflet/dist/leaflet.css';
+@import './dark-palette.css';
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@100..900&display=swap');
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Frozen copies of the Tailwind default colors used by the theme tokens below.
+ * dark-palette.css inverts the --color-* scales under html.dark, so tokens must not
+ * reference --color-* directly. Every value here is an unmodified Tailwind default;
+ * the name is the Tailwind step it came from.
+ */
+:root {
+  --font-geist-sans: 'Geist', 'Geist Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-geist-mono: 'Geist Mono', 'Geist Mono Fallback', monospace;
+  --preset-white: #fff;
+  --tint-hue: 210;
+  --tint-chroma: 0.002;
+  --preset-neutral-50: oklch(98.5% var(--tint-chroma) var(--tint-hue));
+  --preset-neutral-100: oklch(97% var(--tint-chroma) var(--tint-hue));
+  --preset-neutral-200: oklch(92.2% var(--tint-chroma) var(--tint-hue));
+  --preset-neutral-400: oklch(70.8% var(--tint-chroma) var(--tint-hue));
+  --preset-neutral-500: oklch(55.6% var(--tint-chroma) var(--tint-hue));
+  --preset-neutral-600: oklch(43.9% var(--tint-chroma) var(--tint-hue));
+  --preset-neutral-700: oklch(37.1% var(--tint-chroma) var(--tint-hue));
+  --preset-neutral-800: oklch(26.9% var(--tint-chroma) var(--tint-hue));
+  --preset-neutral-900: oklch(20.5% var(--tint-chroma) var(--tint-hue));
+  --preset-neutral-950: oklch(14.5% var(--tint-chroma) var(--tint-hue));
+  --preset-amber-400: oklch(82.8% 0.189 84.429);
+  --preset-amber-500: oklch(76.9% 0.188 70.08);
+  --preset-amber-700: oklch(55.5% 0.163 48.998);
+  --preset-blue-700: oklch(48.8% 0.243 264.376);
+  --preset-cyan-900: oklch(39.8% 0.07 227.392);
+  --preset-emerald-500: oklch(69.6% 0.17 162.48);
+  --preset-green-400: oklch(79.2% 0.209 151.711);
+  --preset-green-500: oklch(72.3% 0.219 149.579);
+  --preset-green-600: oklch(62.7% 0.194 149.214);
+  --preset-green-700: oklch(52.7% 0.154 150.069);
+  --preset-orange-500: oklch(70.5% 0.213 47.604);
+  --preset-orange-600: oklch(64.6% 0.222 41.116);
+  --preset-purple-500: oklch(62.7% 0.265 303.9);
+  --preset-red-400: oklch(70.4% 0.191 22.216);
+  --preset-red-600: oklch(57.7% 0.245 27.325);
+  --preset-rose-500: oklch(64.5% 0.246 16.439);
+  --preset-teal-600: oklch(60% 0.118 184.704);
+}
+
+:root {
+  /* Pure white surfaces; every color links to an unmodified Tailwind default (neutral for grays, no tint). */
+  --background: var(--preset-white);
+  --foreground: var(--preset-neutral-950);
+  --card: var(--preset-white);
+  --card-foreground: var(--preset-neutral-950);
+  --popover: var(--preset-white);
+  --popover-foreground: var(--preset-neutral-950);
+  --primary: var(--preset-neutral-900);
+  --primary-foreground: var(--preset-neutral-50);
+  --secondary: var(--preset-neutral-100);
+  --secondary-foreground: var(--preset-neutral-900);
+  --muted: var(--preset-neutral-100);
+  --muted-foreground: var(--preset-neutral-500);
+  --accent: var(--preset-neutral-100);
+  --accent-foreground: var(--preset-neutral-900);
+  --destructive: var(--preset-red-600);
+  --destructive-foreground: var(--preset-neutral-50);
+  --success: var(--preset-green-700);
+  --success-solid: var(--preset-green-600);
+  --success-solid-hover: var(--preset-green-700);
+  --success-foreground: var(--preset-white);
+  --warning: var(--preset-amber-700);
+  --warning-foreground: var(--preset-neutral-50);
+  --border: var(--preset-neutral-200);
+  --input: var(--preset-neutral-200);
+  --ring: var(--preset-neutral-400);
+  --chart-1: var(--preset-orange-600);
+  --chart-2: var(--preset-teal-600);
+  --chart-3: var(--preset-cyan-900);
+  --chart-4: var(--preset-amber-400);
+  --chart-5: var(--preset-amber-500);
+  /* Signal metric colors: orange (spend), blue (avg price), green (purchases). Lightness differs per hue so they stay distinct for color-blind users. */
+  --metric-spend: oklch(64.6% 0.222 41.116);
+  --metric-avg-price: oklch(56% 0.2 258);
+  --metric-purchases: oklch(62% 0.17 150);
+  --radius: 0.625rem;
+  --sidebar: var(--preset-white);
+  --sidebar-foreground: var(--preset-neutral-950);
+  --sidebar-primary: var(--preset-neutral-900);
+  --sidebar-primary-foreground: var(--preset-neutral-50);
+  --sidebar-accent: var(--preset-neutral-100);
+  --sidebar-accent-foreground: var(--preset-neutral-900);
+  --sidebar-border: var(--preset-neutral-200);
+  --sidebar-ring: var(--preset-neutral-400);
+}
+
+.dark {
+  /* Dark neutrals use the Tailwind neutral scale, no pure white or black. Status colors are bright on dark surfaces, so their foregrounds are dark. */
+  --background: var(--preset-neutral-950);
+  --foreground: var(--preset-neutral-200);
+  --card: var(--preset-neutral-900);
+  --card-foreground: var(--preset-neutral-200);
+  --popover: var(--preset-neutral-900);
+  --popover-foreground: var(--preset-neutral-200);
+  --primary: var(--preset-neutral-200);
+  --primary-foreground: var(--preset-neutral-900);
+  --secondary: var(--preset-neutral-800);
+  --secondary-foreground: var(--preset-neutral-200);
+  --muted: var(--preset-neutral-800);
+  --muted-foreground: var(--preset-neutral-400);
+  --accent: var(--preset-neutral-800);
+  --accent-foreground: var(--preset-neutral-200);
+  /* Status colors are bright on dark surfaces, so the matching foreground is dark. */
+  --destructive: var(--preset-red-400);
+  --destructive-foreground: var(--preset-neutral-950);
+  --success: var(--preset-green-400);
+  --success-solid: var(--preset-green-400);
+  --success-solid-hover: var(--preset-green-500);
+  --success-foreground: var(--preset-neutral-950);
+  --warning: var(--preset-amber-400);
+  --warning-foreground: var(--preset-neutral-950);
+  --border: var(--preset-neutral-700);
+  --input: var(--preset-neutral-700);
+  --ring: var(--preset-neutral-600);
+  --chart-1: var(--preset-orange-500);
+  --chart-2: var(--preset-emerald-500);
+  --chart-3: var(--preset-amber-500);
+  --chart-4: var(--preset-purple-500);
+  --chart-5: var(--preset-rose-500);
+  --metric-spend: oklch(70.5% 0.213 47.604);
+  --metric-avg-price: oklch(68% 0.17 255);
+  --metric-purchases: oklch(76% 0.19 152);
+  --sidebar: var(--preset-neutral-900);
+  --sidebar-foreground: var(--preset-neutral-200);
+  --sidebar-primary: var(--preset-neutral-200);
+  --sidebar-primary-foreground: var(--preset-neutral-900);
+  --sidebar-accent: var(--preset-neutral-800);
+  --sidebar-accent-foreground: var(--preset-neutral-200);
+  --sidebar-border: var(--preset-neutral-700);
+  --sidebar-ring: var(--preset-neutral-600);
+}
+
+@theme inline {
+  --font-sans: 'Geist', 'Geist Fallback';
+  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-solid: var(--success-solid);
+  --color-success-solid-hover: var(--success-solid-hover);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@keyframes pulse-once {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-pulse-once {
+    animation: pulse-once 1.2s ease-out 1 forwards;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Geist', 'Geist Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* Prevent iOS Safari from zooming on input focus */
+  @media (max-width: 768px) {
+    input, textarea, select {
+      font-size: 16px;
+    }
+  }
+
+  /* Prevent zoom on desktop (Ctrl+scroll, pinch gestures) */
+  html {
+    touch-action: pan-x pan-y;
+  }
+
+  /* Heavier check stroke on solid green buttons in dark mode, where a thin
+     light-on-green glyph reads weakly. Light mode keeps the default weight. */
+  .dark .bg-success-solid .lucide-check {
+    stroke-width: 3;
+  }
+}
+
+/* While the iOS keyboard is open, drawers sit above the keyboard and Safari's
+   floating accessory bar, so the bottom padding each dialog adds (pb-4, p-4
+   footers, etc.) stacks into a large gap under the focused input. Kept outside
+   @layer so it wins over the per-dialog utility classes. */
+[data-slot='drawer-content'][data-keyboard-open='true'] > :last-child {
+  padding-bottom: 0.25rem;
+}

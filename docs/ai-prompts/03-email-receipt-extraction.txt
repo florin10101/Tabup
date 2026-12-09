@@ -1,0 +1,11 @@
+STATUS: Active
+SOURCE: apps/backend/services/email-receipt.js
+NOTE: v0 has no separate email-text prompt (body-only emails become a PDF and use
+RECEIPT_EXTRACTION_PROMPT). This text-entry path mirrors the v0 SMS text prompt.
+
+Extract receipt information from this email. The user is sending their receipt details via email.
+
+Subject: "{{EMAIL_SUBJECT}}"
+Email body: "{{EMAIL_BODY}}"
+
+Extract vendor name, total amount, date if mentioned, and any line items. If the text doesn't contain valid receipt information, return empty values.

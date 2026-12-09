@@ -1,0 +1,13 @@
+---
+description: Context about the v0 vibe-coded POC vs the main Receiptly app
+alwaysApply: true
+---
+
+# v0 POC vs main app
+
+`v0-6789676769678-main/` is a **vibe-coded POC** of Receiptly (exported from v0). It is **not** the production app.
+
+- **Production app**: monorepo under `apps/web` (frontend) and `apps/backend` (API)
+- **POC**: standalone Next.js app in `v0-6789676769678-main/` (pages + API routes, Supabase, Stripe, Capacitor, etc.)
+
+Use the POC as reference for intended product behavior/UI when helpful. Prefer implementing and changing code in `apps/web` and `apps/backend`, not inside the POC, unless the user explicitly asks to work on the POC.

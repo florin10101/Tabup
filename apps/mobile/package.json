@@ -1,0 +1,23 @@
+{
+  "name": "mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tab Up Capacitor iOS shell. Loads the deployed website in a WKWebView.",
+  "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/keyboard": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
+    "tabup-liquid-glass": "file:plugins/liquid-glass"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0",
+    "typescript": "~5.9.2"
+  },
+  "scripts": {
+    "sync": "npx cap sync ios",
+    "open:ios": "npx cap open ios"
+  }
+}

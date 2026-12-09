@@ -1,0 +1,3 @@
+i did a modification here, as you know there is a multiple ways to add receipts to the system by the user, If user it added manually the status should be 'manual', if user added mileage entry it should be 'mileage', if user added it by receipt upload to the system it should be 'web-upload', if user added it by email it should be 'email-entry' and if it is mobile text it should be 'mobile-entry'
+
+as you know this system, there is a way to upload receipts (image) to the email right ? now only support 

@@ -1,0 +1,9 @@
+STATUS: Active
+SOURCE: apps/backend/services/sms-receipt.js
+ALIGNED WITH: v0-6789676769678-main/app/api/webhooks/telnyx/route.ts processTextReceiptInBackground
+
+Extract receipt information from this text message. The user is sending their receipt details via SMS.
+
+Text message: "{{SMS_BODY}}"
+
+Extract vendor name, total amount, date if mentioned, and any line items. If the text doesn't contain valid receipt information, return empty values.
