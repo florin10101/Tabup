@@ -1027,7 +1027,13 @@ export function ReceiptDetail({
 
       {/* Fullscreen trip map overlay (mobile) */}
       {isImageFullscreen && isMileageEntry && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-background" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-background"
+          style={{
+            paddingTop: 'env(safe-area-inset-top)',
+            paddingBottom: 'env(safe-area-inset-bottom)',
+          }}
+        >
           <div className="flex items-center justify-end p-4">
             <Button
               variant="ghost"
@@ -1053,7 +1059,13 @@ export function ReceiptDetail({
 
       {/* Fullscreen image overlay (mobile) */}
       {isImageFullscreen && (isHtmlEmailReceipt(receipt) || (!isTextOnlySmsReceipt(receipt) && receipt.image_pathname && !receipt.image_pathname.startsWith("manual/"))) && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-background" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div
+          className="fixed inset-0 z-50 flex flex-col bg-background"
+          style={{
+            paddingTop: 'env(safe-area-inset-top)',
+            paddingBottom: 'env(safe-area-inset-bottom)',
+          }}
+        >
           {/* Header with download (left) and close (right) buttons */}
           <div className="flex items-center justify-between gap-1 p-4">
             {hasDownloadableFile && (

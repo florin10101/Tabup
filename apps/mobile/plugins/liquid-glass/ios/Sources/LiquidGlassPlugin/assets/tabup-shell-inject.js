@@ -29,7 +29,8 @@
     'top:calc(61px + env(safe-area-inset-top))',
     '}',
     '}',
-    '.fixed.inset-0 .flex.h-full.flex-col > .shrink-0:first-child{',
+    '.fixed.inset-0 .flex.h-full.flex-col > .shrink-0:first-child,',
+    '.fixed.inset-0.z-50.flex.flex-col.bg-background{',
     'padding-top:env(safe-area-inset-top)',
     '}',
   ].join('')
