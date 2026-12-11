@@ -79,12 +79,12 @@ const config: CapacitorConfig = {
       launchShowDuration: 0,
     },
     StatusBar: {
-      // Dark icons/text stay readable on the opaque white website header.
-      style: 'DARK',
+      // In @capacitor/status-bar, 'LIGHT' = dark text/icons for light backgrounds.
+      style: 'LIGHT',
       backgroundColor: '#ffffff',
     },
     Keyboard: {
-      resize: 'body',
+      resize: 'native',
       resizeOnFullScreen: true,
     },
   },

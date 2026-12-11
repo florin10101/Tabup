@@ -62,15 +62,66 @@
     return false
   }
 
+  function syncStatusBar() {
+    try {
+      var statusBar = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar
+      if (!statusBar || typeof statusBar.setStyle !== 'function') return false
+      var path = window.location && window.location.pathname ? window.location.pathname : ''
+      var isAuthBackdrop = path === '/auth' || path.indexOf('/auth/') === 0
+      var isDark = document.documentElement.classList.contains('dark') || isAuthBackdrop
+      // In @capacitor/status-bar:
+      // 'DARK'  = light text/icons (for dark backgrounds)
+      // 'LIGHT' = dark text/icons (for light backgrounds)
+      statusBar.setStyle({ style: isDark ? 'DARK' : 'LIGHT' })
+      return true
+    } catch (e) {
+      return false
+    }
+  }
+
+  function observeThemeAndRoute() {
+    syncStatusBar()
+    try {
+      var observer = new MutationObserver(syncStatusBar)
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+      })
+    } catch (e) {}
+
+    window.addEventListener('popstate', syncStatusBar)
+    try {
+      var origPush = history.pushState
+      if (typeof origPush === 'function') {
+        history.pushState = function () {
+          var res = origPush.apply(this, arguments)
+          syncStatusBar()
+          return res
+        }
+      }
+      var origReplace = history.replaceState
+      if (typeof origReplace === 'function') {
+        history.replaceState = function () {
+          var res = origReplace.apply(this, arguments)
+          syncStatusBar()
+          return res
+        }
+      }
+    } catch (e2) {}
+  }
+
   function waitAndHide() {
+    syncStatusBar()
     if (hideSplash()) return
     var tries = 0
     var timer = setInterval(function () {
       tries += 1
+      syncStatusBar()
       if (hideSplash() || tries > 60) clearInterval(timer)
     }, 200)
   }
 
+  observeThemeAndRoute()
   if (document.readyState === 'complete') {
     waitAndHide()
   } else {
