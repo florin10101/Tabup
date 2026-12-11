@@ -34,6 +34,15 @@
     var node = el
     while (node && node.nodeType === 1) {
       if (node.classList && node.classList.contains('hidden')) return false
+      if (node.hasAttribute && node.hasAttribute('hidden')) return false
+      if (node.getAttribute && node.getAttribute('aria-hidden') === 'true') return false
+      var isOurHiddenTarget = node.classList && node.classList.contains('tabup-glass-target')
+      if (!isOurHiddenTarget) {
+        var cs = window.getComputedStyle(node)
+        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none') {
+          return false
+        }
+      }
       node = node.parentElement
     }
     return true

@@ -70,6 +70,7 @@ export function FloatingSearchBar({
 
   return (
     <div
+      data-floating-search-bar
       className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[calc(var(--bottom-offset)+0.375rem)] transition-[padding-bottom] duration-200 ease-in-out md:pb-[calc(var(--bottom-offset)+0.625rem)]"
       style={{ "--bottom-offset": bottomOffset, pointerEvents: open ? "auto" : "none" } as CSSProperties}
       aria-hidden={!open}

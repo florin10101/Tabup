@@ -33,6 +33,17 @@
     '.fixed.inset-0.z-50.flex.flex-col.bg-background{',
     'padding-top:env(safe-area-inset-top)',
     '}',
+    'html.tabup-keyboard-open [data-floating-search-bar],',
+    'html.tabup-keyboard-open .fixed.inset-x-0.bottom-0.z-50.flex.justify-center{',
+    'bottom:var(--tabup-keyboard-height,0px)!important;',
+    'padding-bottom:0.75rem!important;',
+    'transition:bottom 200ms ease-out,padding-bottom 200ms ease-out',
+    '}',
+    'html.tabup-keyboard-open .fixed.inset-0.z-40.overflow-hidden.bg-background > .absolute.inset-x-0.bottom-0.top-0{',
+    'height:calc(100% - var(--tabup-keyboard-height,0px))!important;',
+    'bottom:var(--tabup-keyboard-height,0px)!important;',
+    '--composer-pb:0.25rem',
+    '}',
   ].join('')
   ;(document.head || document.documentElement).appendChild(safeArea)
 
@@ -122,7 +133,51 @@
     }, 200)
   }
 
+  function observeKeyboard() {
+    var registered = false
+    function setKeyboardHeight(height) {
+      var px = height > 0 ? Math.round(height) : 0
+      document.documentElement.style.setProperty('--tabup-keyboard-height', px + 'px')
+      if (px > 0) {
+        document.documentElement.classList.add('tabup-keyboard-open')
+      } else {
+        document.documentElement.classList.remove('tabup-keyboard-open')
+      }
+    }
+
+    function tryAttach() {
+      if (registered) return true
+      try {
+        var kb = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Keyboard
+        if (!kb || typeof kb.addListener !== 'function') return false
+        registered = true
+        var onShow = function (info) {
+          setKeyboardHeight(info && typeof info.keyboardHeight === 'number' ? info.keyboardHeight : 0)
+        }
+        var onHide = function () {
+          setKeyboardHeight(0)
+        }
+        kb.addListener('keyboardWillShow', onShow)
+        kb.addListener('keyboardDidShow', onShow)
+        kb.addListener('keyboardWillHide', onHide)
+        kb.addListener('keyboardDidHide', onHide)
+        return true
+      } catch (e) {
+        return false
+      }
+    }
+
+    if (!tryAttach()) {
+      var tries = 0
+      var timer = setInterval(function () {
+        tries += 1
+        if (tryAttach() || tries > 60) clearInterval(timer)
+      }, 200)
+    }
+  }
+
   observeThemeAndRoute()
+  observeKeyboard()
   if (document.readyState === 'complete') {
     waitAndHide()
   } else {
