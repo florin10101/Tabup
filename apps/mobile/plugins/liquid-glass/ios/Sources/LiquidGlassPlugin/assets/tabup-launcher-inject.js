@@ -39,7 +39,10 @@
       var isOurHiddenTarget = node.classList && node.classList.contains('tabup-glass-target')
       if (!isOurHiddenTarget) {
         var cs = window.getComputedStyle(node)
-        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none') {
+        if (cs.display === 'none' || cs.visibility === 'hidden') {
+          return false
+        }
+        if (node === el && cs.pointerEvents === 'none') {
           return false
         }
       }
