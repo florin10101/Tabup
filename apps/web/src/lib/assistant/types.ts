@@ -14,6 +14,8 @@ export type AssistantToolInvocation = {
   /** Tool arguments from the model (needed to replay history into the API). */
   input?: unknown
   output: unknown
+  /** Client-side resolution state persisted when the user confirms/dismisses an interactive card. */
+  resolution?: Record<string, unknown>
 }
 
 export type AssistantChatAttachment = {

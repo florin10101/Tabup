@@ -15,16 +15,24 @@ type Phase = 'confirming' | 'closing' | 'closed' | 'cancelled'
 
 export function TicketCloseCard({
   ticket,
+  resolution,
+  onResolve,
 }: {
   ticket: { id: string; number: number; subject: string; status: TicketStatus }
+  resolution?: Record<string, unknown>
+  onResolve?: (resolution: Record<string, unknown>) => void
 }) {
-  const [phase, setPhase] = useState<Phase>('confirming')
+  const initialStatus = resolution?.status
+  const [phase, setPhase] = useState<Phase>(
+    initialStatus === 'closed' || initialStatus === 'cancelled' ? initialStatus : 'confirming',
+  )
 
   async function handleConfirm() {
     setPhase('closing')
     try {
       await closeTicket(ticket.id)
       setPhase('closed')
+      onResolve?.({ status: 'closed' })
     } catch (error) {
       setPhase('confirming')
       toast.error(
@@ -79,7 +87,10 @@ export function TicketCloseCard({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setPhase('cancelled')}
+          onClick={() => {
+            setPhase('cancelled')
+            onResolve?.({ status: 'cancelled' })
+          }}
           disabled={closing}
           className="flex-none"
         >

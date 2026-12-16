@@ -221,6 +221,19 @@ type ActivityRange =
   | { preset: RangePresetId }
   | { preset: "custom"; from: Date; to: Date }
 
+const ACTIVITY_SORT_STORAGE_KEY = "tabup-activity-sort"
+
+function loadSavedActivitySort(): ActivitySort {
+  if (typeof window === "undefined") return "receipt_date"
+  try {
+    const saved = window.localStorage.getItem(ACTIVITY_SORT_STORAGE_KEY)
+    if (saved === "created_at" || saved === "receipt_date") return saved
+  } catch {
+    // Ignore storage access errors.
+  }
+  return "receipt_date"
+}
+
 const DEFAULT_ACTIVITY_RANGE: ActivityRange = { preset: "YTD" }
 
 function getRangeBounds(range: ActivityRange): { start: Date | null; end: Date | null } {
@@ -818,8 +831,16 @@ function ReceiptParserPageContent() {
   const [semanticIds, setSemanticIds] = useState<Set<string> | null>(null)
   const trimmedSearchQuery = searchQuery.trim()
   const deepSearchRequestRef = useRef(0)
-  const [sortBy, setSortBy] = useState<ActivitySort>("created_at")
+  const [sortBy, setSortBy] = useState<ActivitySort>(loadSavedActivitySort)
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(ACTIVITY_SORT_STORAGE_KEY, sortBy)
+    } catch {
+      // Ignore storage access errors.
+    }
+  }, [sortBy])
   // Activity date range - MTD / YTD / All / custom. Scopes the total and the
   // expense list (search temporarily ignores the range so every match shows).
   const [activityRange, setActivityRange] = useState<ActivityRange>(DEFAULT_ACTIVITY_RANGE)

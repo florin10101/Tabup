@@ -43,13 +43,26 @@ interface DraftAttachment {
 
 type SentTicket = { number: number; email: string }
 
-export function SupportTicketCard({ draft }: { draft: TicketDraft }) {
+export function SupportTicketCard({
+  draft,
+  resolution,
+  onResolve,
+}: {
+  draft: TicketDraft
+  resolution?: Record<string, unknown>
+  onResolve?: (resolution: Record<string, unknown>) => void
+}) {
   const { assistant } = useAssistantContext()
-  const [phase, setPhase] = useState<Phase>('editing')
+  const initialStatus = resolution?.status
+  const [phase, setPhase] = useState<Phase>(
+    initialStatus === 'sent' || initialStatus === 'dismissed' ? initialStatus : 'editing',
+  )
   const [subject, setSubject] = useState(draft.subject)
   const [summary, setSummary] = useState(draft.summary)
   const [category, setCategory] = useState<TicketCategory>(draft.category)
-  const [ticket, setTicket] = useState<SentTicket | null>(null)
+  const [ticket, setTicket] = useState<SentTicket | null>(
+    (resolution?.ticket as SentTicket | null) ?? null,
+  )
   const [includeTranscript, setIncludeTranscript] = useState(true)
   const baseId = useId()
   const [files, setFiles] = useState<DraftAttachment[]>([])
@@ -117,6 +130,7 @@ export function SupportTicketCard({ draft }: { draft: TicketDraft }) {
     })
     setFiles([])
     setPhase('dismissed')
+    onResolve?.({ status: 'dismissed' })
   }
 
   function handlePaste(event: React.ClipboardEvent) {
@@ -169,6 +183,7 @@ export function SupportTicketCard({ draft }: { draft: TicketDraft }) {
       setFiles([])
       setTicket(body.ticket)
       setPhase('sent')
+      onResolve?.({ status: 'sent', ticket: body.ticket })
       assistant.appendAssistantMessage(
         `Your support ticket has been submitted. A Tab Up support representative will be in touch at ${body.ticket.email} within ${SUPPORT_SLA_HOURS} hours. If you think of anything else, just reply to the confirmation email.`,
       )

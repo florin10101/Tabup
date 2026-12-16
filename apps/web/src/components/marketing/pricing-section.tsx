@@ -42,20 +42,18 @@ function PlanTile({
       <header className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-base font-semibold">{plan.name}</h3>
-          <div className="flex items-center gap-2">
-            <DiscountChip plan={plan} />
-            {plan.popular && (
-              <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
-                Popular
-              </span>
-            )}
-          </div>
+          {plan.popular && (
+            <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">
+              Popular
+            </span>
+          )}
         </div>
         <PlanPrice
           plan={plan}
           period={isFree ? "forever" : "/ month"}
           amountClassName="text-4xl tracking-tight"
         />
+        <DiscountChip plan={plan} />
       </header>
 
       <Button asChild variant={selected ? "default" : "outline"} className="h-11 w-full rounded-full">

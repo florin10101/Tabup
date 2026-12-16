@@ -1597,7 +1597,7 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
                     to="/terms"
                     className="flex items-center justify-between px-3 py-2.5 border-b cursor-pointer hover:bg-muted/50 transition-colors"
                   >
-                    <span className="text-sm">Terms and Conditions</span>
+                    <span className="text-sm">Terms of Service</span>
                     <ChevronRight className="size-4 text-muted-foreground" />
                   </Link>
                   <Link

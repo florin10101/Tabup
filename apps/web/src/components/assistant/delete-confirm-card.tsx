@@ -16,12 +16,19 @@ export function DeleteConfirmCard({
   receipt,
   monitor,
   onDeleted,
+  resolution,
+  onResolve,
 }: {
   receipt?: AssistantReceipt
   monitor?: MonitorRow
   onDeleted?: () => void
+  resolution?: Record<string, unknown>
+  onResolve?: (resolution: Record<string, unknown>) => void
 }) {
-  const [phase, setPhase] = useState<Phase>('confirming')
+  const initialStatus = resolution?.status
+  const [phase, setPhase] = useState<Phase>(
+    initialStatus === 'deleted' || initialStatus === 'cancelled' ? initialStatus : 'confirming',
+  )
   const isSignal = Boolean(monitor)
 
   async function handleConfirm() {
@@ -33,6 +40,7 @@ export function DeleteConfirmCard({
         const settled = commitDeletedReceipt(receipt.id)
         notifyReceiptChanged(receipt.id, 'deleted')
         await settled
+        onResolve?.({ status: 'deleted' })
         onDeleted?.()
       } catch (error) {
         setPhase('confirming')
@@ -51,6 +59,7 @@ export function DeleteConfirmCard({
         throw new Error('Nothing to delete')
       }
       setPhase('deleted')
+      onResolve?.({ status: 'deleted' })
       onDeleted?.()
     } catch (error) {
       setPhase('confirming')
@@ -109,7 +118,10 @@ export function DeleteConfirmCard({
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setPhase('cancelled')}
+          onClick={() => {
+            setPhase('cancelled')
+            onResolve?.({ status: 'cancelled' })
+          }}
           disabled={deleting}
           className="flex-none"
         >

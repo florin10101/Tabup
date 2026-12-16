@@ -125,7 +125,7 @@ function createProposeMonitorTools(userId) {
             }),
           )
           .describe(
-            "Ordinary keywords for what to include. Mark anything the user says to leave out with exclude:true. Empty unless the user names stores/categories to include or exclude. For judgment-based rules, leave this empty and put the complete rule in objective.",
+            "Only the exact keyword(s) the user named to include (e.g. [{ value: 'grocery', kind: 'semantic' }] for 'grocery spending'). Never expand a category into synonyms, plurals, tags, or store names unless the user explicitly named them. Mark anything the user says to leave out with exclude:true. Empty unless the user names stores/categories to include or exclude. For judgment-based rules, leave this empty and put the complete rule in objective.",
           ),
         amount: z.number().min(0).describe('Dollar threshold. Placeholder when trackOnly is true.'),
         period: z.enum(['weekly', 'monthly', 'annual']),

@@ -29,16 +29,25 @@ export function SignalDraftCard({
   monitorId,
   existingConfig,
   onSaved,
+  resolution,
+  onResolve,
 }: {
   draft: MonitorIntent
   mode: "create" | "edit"
   monitorId?: string
   existingConfig?: MonitorConfig | null
   onSaved?: () => void
+  resolution?: Record<string, unknown>
+  onResolve?: (resolution: Record<string, unknown>) => void
 }) {
+  const initialStatus = resolution?.status
   const [intent, setIntent] = useState<MonitorIntent>(draft)
-  const [phase, setPhase] = useState<Phase>("editing")
-  const [savedMonitor, setSavedMonitor] = useState<MonitorRow | null>(null)
+  const [phase, setPhase] = useState<Phase>(
+    initialStatus === "saved" || initialStatus === "dismissed" ? initialStatus : "editing",
+  )
+  const [savedMonitor, setSavedMonitor] = useState<MonitorRow | null>(
+    (resolution?.monitor as MonitorRow | null) ?? null,
+  )
 
   const isTrackOnly = intent.kind === "budget" && intent.trackOnly
 
@@ -51,8 +60,10 @@ export function SignalDraftCard({
           ? await updateMonitorRequest({ id: monitorId, name, config })
           : await createMonitorRequest({ name, type, config })
 
-      setSavedMonitor((result?.monitor as MonitorRow) ?? null)
+      const monitor = (result?.monitor as MonitorRow) ?? null
+      setSavedMonitor(monitor)
       setPhase("saved")
+      onResolve?.({ status: "saved", monitor })
       onSaved?.()
     } catch (error) {
       setPhase("editing")
@@ -100,7 +111,16 @@ export function SignalDraftCard({
       )}
 
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={() => setPhase("dismissed")} disabled={saving} className="flex-none">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setPhase("dismissed")
+            onResolve?.({ status: "dismissed" })
+          }}
+          disabled={saving}
+          className="flex-none"
+        >
           Dismiss
         </Button>
         <Button size="sm" onClick={handleConfirm} disabled={saving} className="flex-1">

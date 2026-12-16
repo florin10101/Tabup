@@ -90,11 +90,18 @@ function SavedThumb({ attachment }: { attachment: TicketAttachment }) {
 export function TicketEditCard({
   ticket,
   draft,
+  resolution,
+  onResolve,
 }: {
   ticket: { id: string; number: number; attachments?: TicketAttachment[] }
   draft: TicketDraft
+  resolution?: Record<string, unknown>
+  onResolve?: (resolution: Record<string, unknown>) => void
 }) {
-  const [phase, setPhase] = useState<Phase>('editing')
+  const initialStatus = resolution?.status
+  const [phase, setPhase] = useState<Phase>(
+    initialStatus === 'saved' || initialStatus === 'dismissed' ? initialStatus : 'editing',
+  )
   const [subject, setSubject] = useState(draft.subject)
   const [summary, setSummary] = useState(draft.summary)
   const [category, setCategory] = useState<TicketCategory>(draft.category)
@@ -180,6 +187,7 @@ export function TicketEditCard({
     }
     setFiles([])
     setPhase('dismissed')
+    onResolve?.({ status: 'dismissed' })
   }
 
   function handlePaste(event: React.ClipboardEvent) {
@@ -203,6 +211,7 @@ export function TicketEditCard({
       })
       savedRef.current = true
       setPhase('saved')
+      onResolve?.({ status: 'saved' })
     } catch (error) {
       setPhase('editing')
       toast.error(

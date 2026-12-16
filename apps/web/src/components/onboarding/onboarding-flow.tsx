@@ -303,7 +303,7 @@ export function OnboardingFlow({ profile, email, next, initialPlanId = null }: O
               disabled={isSubmitting}
               className="justify-self-end whitespace-nowrap text-muted-foreground"
             >
-              Skip for now
+              Skip
             </Button>
           ) : (
             <span />
@@ -370,7 +370,7 @@ export function OnboardingFlow({ profile, email, next, initialPlanId = null }: O
                 disabled={isSubmitting}
                 onClick={handleSkipPhone}
               >
-                Skip for now
+                Skip
               </Button>
             )}
             <Button

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import useSWR from 'swr'
-import { CheckCircle2, Copy, Mail, MessageSquare, UserPlus } from 'lucide-react'
+import { BookUser, CheckCircle2, Copy, Mail, MessageSquare, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { auth } from '@/lib/firebase'
 import { StepHeading } from '@/components/onboarding/step-heading'
@@ -105,6 +105,7 @@ export function ContactsStep() {
   return (
     <div className="flex w-full flex-col gap-6">
       <StepHeading
+        icon={BookUser}
         title="Save Tab Up to your contacts"
         description="Text or forward expenses directly to Tab Up."
       />

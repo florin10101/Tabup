@@ -98,8 +98,8 @@ function LoginContent() {
             </Link>
           </div>
           <p className="text-center text-xs text-muted-foreground text-balance">
-            By creating an account, you agree to our{' '}
-            <Link to="/terms" className="underline hover:text-primary">Terms and Conditions</Link>
+            By continuing, you agree to our{' '}
+            <Link to="/terms" className="underline hover:text-primary">Terms of Service</Link>
             {' '}and{' '}
             <Link to="/privacy" className="underline hover:text-primary">Privacy Policy</Link>
           </p>

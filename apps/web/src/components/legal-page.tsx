@@ -9,12 +9,11 @@ interface LegalPageProps {
   documents: LegalBlock[][]
 }
 
-const serif = "Cambria, 'Palatino Linotype', Georgia, serif"
 const sans = "Calibri, 'Segoe UI', sans-serif"
 
 const blockStyle: Record<LegalBlock['kind'], CSSProperties> = {
   title: {
-    fontFamily: serif,
+    fontFamily: sans,
     fontSize: '24pt',
     fontWeight: 400,
     letterSpacing: '0.25pt',
@@ -22,7 +21,7 @@ const blockStyle: Record<LegalBlock['kind'], CSSProperties> = {
     margin: '0 0 5pt',
   },
   subtitle: {
-    fontFamily: serif,
+    fontFamily: sans,
     fontSize: '11pt',
     fontStyle: 'italic',
     fontWeight: 400,
@@ -31,7 +30,7 @@ const blockStyle: Record<LegalBlock['kind'], CSSProperties> = {
     margin: '0 0 5pt',
   },
   heading: {
-    fontFamily: serif,
+    fontFamily: sans,
     fontSize: '12pt',
     fontWeight: 700,
     lineHeight: 1.15,

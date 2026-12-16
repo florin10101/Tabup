@@ -70,7 +70,11 @@ function toApiMessages(messages: AssistantChatMessage[]) {
   return prepared.map(({ role, content, toolInvocations, attachments }) => ({
     role,
     content,
-    ...(toolInvocations?.length ? { toolInvocations } : {}),
+    ...(toolInvocations?.length
+      ? {
+          toolInvocations: toolInvocations.map(({ resolution: _omit, ...rest }) => rest),
+        }
+      : {}),
     ...(attachments?.length
       ? {
           attachments: attachments.map((a) => ({
@@ -368,6 +372,24 @@ export function useAssistant({
     ])
   }, [])
 
+  const resolveToolInvocation = useCallback(
+    (messageId: string, invocationIndex: number, resolution: Record<string, unknown>) => {
+      persistedMessageCountRef.current = -1
+      setMessages((current) =>
+        current.map((message) => {
+          if (message.id !== messageId || !message.toolInvocations?.[invocationIndex]) {
+            return message
+          }
+          const nextInvocations = message.toolInvocations.map((invocation, index) =>
+            index === invocationIndex ? { ...invocation, resolution } : invocation,
+          )
+          return { ...message, toolInvocations: nextInvocations }
+        }),
+      )
+    },
+    [],
+  )
+
   // Opens a previously saved session (from the chats panel) into the
   // assistant drawer, replacing whatever conversation is currently shown.
   const loadSession = useCallback(
@@ -535,6 +557,7 @@ export function useAssistant({
     startNewChat,
     openSupport,
     appendAssistantMessage,
+    resolveToolInvocation,
     loadSession,
     submit,
     regenerate,

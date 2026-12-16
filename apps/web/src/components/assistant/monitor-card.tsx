@@ -6,7 +6,10 @@
 
 import { Link } from "react-router-dom"
 import { CalendarClock, Repeat, Sparkles, Wallet } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import { useAssistantContext } from "@/lib/assistant/assistant-provider"
+import { useMonitors } from "@/lib/monitors/use-monitors"
 import { cn } from "@/lib/utils"
 import type { MonitorRow } from "@/lib/monitors/types"
 
@@ -18,40 +21,60 @@ function dueLabel(daysUntilDue: number): string {
 }
 
 function MonitorCardSingle({ monitor }: { monitor: MonitorRow }) {
-  const summary = monitor.status_summary
+  const { monitors } = useMonitors(true)
+  const liveMonitor = monitors.find((m) => m.id === monitor.id) ?? monitor
+  const summary = liveMonitor.status_summary
+  const isReviewing = Boolean(summary?.isReviewing) && liveMonitor.status !== "completed"
   const { assistant } = useAssistantContext()
 
   return (
     <Link
-      to={`/signals/${monitor.id}`}
+      to={`/signals/${liveMonitor.id}`}
       onClick={() => {
         if (typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches) {
           assistant.changeOpen(false)
         }
       }}
+      aria-busy={isReviewing}
       className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3 transition-colors hover:bg-muted/40 hover:border-muted-foreground/30"
     >
       <div className="flex items-center gap-2">
         <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted">
-          {monitor.type === "budget" ? (
+          {liveMonitor.type === "budget" ? (
             <Wallet className="size-3.5 text-muted-foreground" />
           ) : (
             <CalendarClock className="size-3.5 text-muted-foreground" />
           )}
         </div>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{monitor.name}</span>
-        {monitor.created_by === "ai" && (
-          <Sparkles className="size-3 shrink-0 text-muted-foreground" aria-label="Created by assistant" />
-        )}
-        {summary?.isRecurring && (
-          <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            <Repeat className="size-2.5" />
-            {summary.recurrenceCadence === "annual" ? "Annually" : "Monthly"}
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{liveMonitor.name}</span>
+        {isReviewing ? (
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <Spinner className="size-2.5" />
+            Reviewing receipts
           </span>
+        ) : (
+          <>
+            {liveMonitor.created_by === "ai" && (
+              <Sparkles className="size-3 shrink-0 text-muted-foreground" aria-label="Created by assistant" />
+            )}
+            {summary?.isRecurring && (
+              <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <Repeat className="size-2.5" />
+                {summary.recurrenceCadence === "annual" ? "Annually" : "Monthly"}
+              </span>
+            )}
+          </>
         )}
       </div>
 
-      {summary?.kind === "budget" && !summary.isTrackOnly && summary.amount != null && (
+      {isReviewing && (
+        <div className="flex items-center gap-2 pl-9" aria-hidden>
+          <Skeleton className="h-1.5 flex-1 rounded-full" />
+          <Skeleton className="h-3 w-12 rounded-full" />
+        </div>
+      )}
+
+      {!isReviewing && summary?.kind === "budget" && !summary.isTrackOnly && summary.amount != null && (
         <div className="flex items-center gap-2 pl-9">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
             <div
@@ -68,7 +91,7 @@ function MonitorCardSingle({ monitor }: { monitor: MonitorRow }) {
         </div>
       )}
 
-      {summary?.kind === "budget" && summary.isTrackOnly && (
+      {!isReviewing && summary?.kind === "budget" && summary.isTrackOnly && (
         <div className="flex items-center gap-2 pl-9">
           <span className="text-xs text-muted-foreground">
             ${(summary.spent ?? 0).toFixed(0)} tracked{" "}
@@ -77,7 +100,7 @@ function MonitorCardSingle({ monitor }: { monitor: MonitorRow }) {
         </div>
       )}
 
-      {summary?.kind === "date" && summary.daysUntilDue != null && (
+      {!isReviewing && summary?.kind === "date" && summary.daysUntilDue != null && (
         <div className="flex items-center gap-2 pl-9">
           <span
             className={cn(

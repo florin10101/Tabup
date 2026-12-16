@@ -1,4 +1,4 @@
-import { Check, Sparkles } from 'lucide-react'
+import { Check, CreditCard } from 'lucide-react'
 import { StepHeading } from '@/components/onboarding/step-heading'
 import { CheckoutDialog } from '@/components/billing/checkout-dialog'
 import { DiscountChip, PlanPrice } from '@/components/billing/plan-price'
@@ -35,7 +35,7 @@ export function PlanStep({
   return (
     <div className="flex flex-col gap-6">
       <StepHeading
-        icon={Sparkles}
+        icon={CreditCard}
         title="Pick your plan"
         description={
           selectedPlan
@@ -90,24 +90,26 @@ function SelectablePlan({
         selected ? 'border-foreground ring-1 ring-foreground' : 'hover:border-foreground/30',
       )}
     >
-      <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span
-            aria-hidden
-            className={cn(
-              'flex size-5 shrink-0 items-center justify-center rounded-full border',
-              selected ? 'border-foreground bg-foreground text-background' : 'border-muted-foreground/40',
+      <span className="grid gap-2">
+        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span
+              aria-hidden
+              className={cn(
+                'flex size-5 shrink-0 items-center justify-center rounded-full border',
+                selected ? 'border-foreground bg-foreground text-background' : 'border-muted-foreground/40',
+              )}
+            >
+              {selected && <Check className="size-3" />}
+            </span>
+            <span className="text-base font-semibold text-foreground">{plan.name}</span>
+            {plan.popular && (
+              <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Popular</span>
             )}
-          >
-            {selected && <Check className="size-3" />}
           </span>
-          <span className="text-base font-semibold text-foreground">{plan.name}</span>
-          {plan.popular && (
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Popular</span>
-          )}
-          <DiscountChip plan={plan} />
+          <PlanPrice plan={plan} />
         </span>
-        <PlanPrice plan={plan} />
+        <DiscountChip plan={plan} />
       </span>
 
       <ul className="grid gap-2">

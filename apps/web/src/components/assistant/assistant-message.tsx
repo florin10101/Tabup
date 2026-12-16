@@ -322,9 +322,12 @@ function HelpSource({ output }: { output: HelpArticleOutput }) {
 function renderToolOutput(
   invocation: AssistantToolInvocation,
   key: string,
-  options: { hideExistingSignals?: boolean } = {},
+  options: {
+    hideExistingSignals?: boolean
+    onResolve?: (resolution: Record<string, unknown>) => void
+  } = {},
 ): ReactNode {
-  const { toolName, output } = invocation
+  const { toolName, output, resolution } = invocation
   if (output == null) return null
 
   // showReceipts / summarizeSpend are handled by the caller so only the last
@@ -356,7 +359,14 @@ function renderToolOutput(
   if (toolName === 'proposeDeleteReceipt') {
     const data = output as { success: boolean; error?: string; receipt?: AssistantReceipt }
     if (data.success && data.receipt) {
-      return <DeleteConfirmCard key={key} receipt={data.receipt} />
+      return (
+        <DeleteConfirmCard
+          key={key}
+          receipt={data.receipt}
+          resolution={resolution}
+          onResolve={options.onResolve}
+        />
+      )
     }
     return (
       <WriteResult
@@ -388,6 +398,8 @@ function renderToolOutput(
           monitorId={data.monitorId}
           existingConfig={data.existingConfig}
           onSaved={() => revalidateMonitors()}
+          resolution={resolution}
+          onResolve={options.onResolve}
         />
       )
     }
@@ -402,7 +414,14 @@ function renderToolOutput(
   if (toolName === 'proposeDeleteSignal') {
     const data = output as { success: boolean; error?: string; monitor?: MonitorRow }
     if (data.success && data.monitor) {
-      return <DeleteConfirmCard key={key} monitor={data.monitor} />
+      return (
+        <DeleteConfirmCard
+          key={key}
+          monitor={data.monitor}
+          resolution={resolution}
+          onResolve={options.onResolve}
+        />
+      )
     }
     return (
       <WriteResult
@@ -434,7 +453,14 @@ function renderToolOutput(
   if (toolName === 'proposeSupportTicket') {
     const data = output as { success: boolean; draft?: TicketDraft; error?: string }
     if (data.success && data.draft) {
-      return <SupportTicketCard key={key} draft={data.draft} />
+      return (
+        <SupportTicketCard
+          key={key}
+          draft={data.draft}
+          resolution={resolution}
+          onResolve={options.onResolve}
+        />
+      )
     }
     return (
       <WriteResult
@@ -452,7 +478,15 @@ function renderToolOutput(
       draft?: TicketDraft
     }
     if (data.success && data.ticket && data.draft) {
-      return <TicketEditCard key={key} ticket={data.ticket} draft={data.draft} />
+      return (
+        <TicketEditCard
+          key={key}
+          ticket={data.ticket}
+          draft={data.draft}
+          resolution={resolution}
+          onResolve={options.onResolve}
+        />
+      )
     }
     return (
       <WriteResult
@@ -469,7 +503,14 @@ function renderToolOutput(
       ticket?: { id: string; number: number; subject: string; status: TicketStatus }
     }
     if (data.success && data.ticket) {
-      return <TicketCloseCard key={key} ticket={data.ticket} />
+      return (
+        <TicketCloseCard
+          key={key}
+          ticket={data.ticket}
+          resolution={resolution}
+          onResolve={options.onResolve}
+        />
+      )
     }
     return (
       <WriteResult
@@ -513,6 +554,7 @@ function renderToolOutput(
 }
 
 export function AssistantMessage({ message }: { message: AssistantChatMessage }) {
+  const { assistant } = useAssistantContext()
   if (message.role === 'user') {
     const attachments = message.attachments ?? []
     return (
@@ -619,7 +661,10 @@ export function AssistantMessage({ message }: { message: AssistantChatMessage })
       continue
     }
 
-    const node = renderToolOutput(invocation, key, { hideExistingSignals: isDraftingNewSignal })
+    const node = renderToolOutput(invocation, key, {
+      hideExistingSignals: isDraftingNewSignal,
+      onResolve: (res) => assistant.resolveToolInvocation(message.id, index, res),
+    })
     if (node) earlyRendered.push(node)
   }
 

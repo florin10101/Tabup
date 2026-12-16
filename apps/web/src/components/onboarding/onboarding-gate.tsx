@@ -14,7 +14,9 @@ function isExemptPath(path: string | null) {
     path.startsWith('/welcome') ||
     path.startsWith('/auth') ||
     path.startsWith('/onboarding') ||
-    path.startsWith('/admin')
+    path.startsWith('/admin') ||
+    path.startsWith('/terms') ||
+    path.startsWith('/privacy')
   )
 }
 
