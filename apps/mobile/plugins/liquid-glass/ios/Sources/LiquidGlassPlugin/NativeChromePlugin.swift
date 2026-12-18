@@ -18,8 +18,9 @@ struct ChromeSlot: Equatable {
     var value: String?
 }
 
-/// Native liquid-glass chrome. On iOS 26 every published slot is drawn.
-/// Below iOS 26 `supportedGroups` is empty, so the web controls stay.
+/// Native liquid-glass chrome. Ships in default web state: `supportedGroups`
+/// is empty so HTML controls stay visible. Opt in later with group names
+/// (or `"*"` for every slot) when Liquid Glass should take over those groups.
 @objc(NativeChromePlugin)
 public class NativeChromePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "NativeChromePlugin"
@@ -36,12 +37,10 @@ public class NativeChromePlugin: CAPPlugin, CAPBridgedPlugin {
     private var lastTop: Double = -1
     private var lastBottom: Double = -1
 
-    /// "*" tells the web app to hide and publish every slot, not a fixed list.
+    /// Empty = default web UI. List group names to swap those only; `"*"`
+    /// tells the web app to hide and publish every slot.
     private var supportedGroups: [String] {
-        if #available(iOS 26.0, *) {
-            return ["*"]
-        }
-        return []
+        []
     }
 
     public override func load() {
@@ -75,6 +74,7 @@ public class NativeChromePlugin: CAPPlugin, CAPBridgedPlugin {
 
     private func attachOverlayIfNeeded() {
         guard #available(iOS 26.0, *) else { return }
+        guard !supportedGroups.isEmpty else { return }
         guard overlay == nil else { return }
         guard let host = bridge?.viewController?.view else { return }
 

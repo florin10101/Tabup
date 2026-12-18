@@ -7,10 +7,9 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
  * never sends geometry: it publishes the live slots whose group native has
  * reported in `supportedGroups`, and native diffs by `id`.
  *
- * On iOS 26 the shell reports `supportedGroups: ["*"]`, and every live slot
- * is hidden and published so native can draw it. Below iOS 26 the list is
- * empty, so the web controls stay. A listed group name still limits the swap
- * to that group when the shell is not using "*".
+ * The shell ships with `supportedGroups: []` (default web state): slots stay
+ * as HTML. When native opts in, listed group names hide/publish only those
+ * groups; `"*"` hides and publishes every live slot for full Liquid Glass.
  *
  * Swift plugin ("NativeChrome") must implement:
  *   - update({ slots })                         // idempotent, diff by id
