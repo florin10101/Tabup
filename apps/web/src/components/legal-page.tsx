@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import { NativeSlot } from '@/components/native/native-slot'
 import { Button } from '@/components/ui/button'
 import type { LegalBlock } from '@/lib/legal-content'
 
@@ -112,16 +113,18 @@ export function LegalPage({ navTitle, documents }: LegalPageProps) {
     <main className="h-dvh flex flex-col bg-background overflow-hidden">
       <header className="shrink-0 border-b bg-background pt-[env(safe-area-inset-top)]">
         <div className="mx-auto max-w-2xl px-4 h-14 flex items-center justify-center relative">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="absolute left-4 -ml-2"
-            onClick={() => navigate(-1)}
-            aria-label="Go back"
-          >
-            <ArrowLeft className="size-4" />
-          </Button>
+          <NativeSlot id="legal.back" group="legal.header.leading" label="Go back" symbol="chevron.left" onPress={() => navigate(-1)}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="absolute left-4 -ml-2"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+            >
+              <ArrowLeft className="size-4" />
+            </Button>
+          </NativeSlot>
           <p className="text-base font-semibold truncate px-12">{navTitle}</p>
         </div>
       </header>

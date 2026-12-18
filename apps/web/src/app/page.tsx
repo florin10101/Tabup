@@ -300,28 +300,49 @@ function RangePill({
         aria-label="Date range"
         className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto md:flex-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {RANGE_PRESETS.map((preset) => (
-          <button
+        {RANGE_PRESETS.map((preset, index) => (
+          <NativeSlot
             key={preset.id}
+            id={`activity.range.${preset.id}`}
+            group="activity.range"
+            order={index}
+            label={preset.label}
+            selected={value.preset === preset.id}
+            outline={false}
+            onPress={() => onChange({ preset: preset.id })}
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={value.preset === preset.id}
+              onClick={() => onChange({ preset: preset.id })}
+              className={chipClass(value.preset === preset.id)}
+            >
+              {preset.label}
+            </button>
+          </NativeSlot>
+        ))}
+        <NativeSlot
+          id="activity.range.custom"
+          group="activity.range"
+          order={RANGE_PRESETS.length}
+          label="Custom date range"
+          symbol="calendar"
+          selected={isCustom}
+          outline={false}
+          onPress={() => setOpen(true)}
+        >
+          <button
             type="button"
             role="radio"
-            aria-checked={value.preset === preset.id}
-            onClick={() => onChange({ preset: preset.id })}
-            className={chipClass(value.preset === preset.id)}
+            aria-checked={isCustom}
+            aria-label="Custom date range"
+            onClick={() => setOpen(true)}
+            className={chipClass(isCustom)}
           >
-            {preset.label}
+            <CalendarDays className="size-3.5" />
           </button>
-        ))}
-        <button
-          type="button"
-          role="radio"
-          aria-checked={isCustom}
-          aria-label="Custom date range"
-          onClick={() => setOpen(true)}
-          className={chipClass(isCustom)}
-        >
-          <CalendarDays className="size-3.5" />
-        </button>
+        </NativeSlot>
         <DateRangePickerDialog
           open={open}
           onOpenChange={setOpen}
@@ -342,27 +363,38 @@ function RangePill({
         >
           {total}
         </span>
-        <button
-          type="button"
-          onClick={onOpenFilters}
-          aria-label={filterCount > 0 ? `Filter and sort expenses, ${filterCount} filters active` : "Filter and sort expenses"}
-          className={cn(
-            "relative flex size-8 items-center justify-center rounded-full transition-colors",
-            filterCount > 0
-              ? "bg-foreground text-background"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground",
-          )}
+        <NativeSlot
+          id="activity.filter"
+          group="activity.filter"
+          label={filterCount > 0 ? `Filter and sort expenses, ${filterCount} filters active` : "Filter and sort expenses"}
+          symbol="line.3.horizontal.decrease"
+          badge={filterCount > 0}
+          selected={filterCount > 0}
+          outline={false}
+          onPress={onOpenFilters}
         >
-          <Settings2 className="size-4" />
-          {filterCount > 0 && (
-            <span
-              aria-hidden
-              className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full border border-background bg-primary text-[10px] font-semibold leading-none text-primary-foreground"
-            >
-              {filterCount}
-            </span>
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={onOpenFilters}
+            aria-label={filterCount > 0 ? `Filter and sort expenses, ${filterCount} filters active` : "Filter and sort expenses"}
+            className={cn(
+              "relative flex size-8 items-center justify-center rounded-full transition-colors",
+              filterCount > 0
+                ? "bg-foreground text-background"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            <Settings2 className="size-4" />
+            {filterCount > 0 && (
+              <span
+                aria-hidden
+                className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full border border-background bg-primary text-[10px] font-semibold leading-none text-primary-foreground"
+              >
+                {filterCount}
+              </span>
+            )}
+          </button>
+        </NativeSlot>
       </div>
     </div>
   )
@@ -1859,7 +1891,7 @@ function ReceiptParserPageContent() {
                       )
                     ) : (
                       (monitors.length > 0 || pendingSignals.length > 0) && (
-                        <PillTabs options={SIGNAL_FILTERS} value={signalFilter} onChange={setSignalFilter} aria-label="Signal type" />
+                        <PillTabs options={SIGNAL_FILTERS} value={signalFilter} onChange={setSignalFilter} aria-label="Signal type" slotGroup="signals.filter" />
                       )
                     )}
                   </div>
@@ -1999,7 +2031,7 @@ function ReceiptParserPageContent() {
                 )
               ) : (
                 (monitors.length > 0 || pendingSignals.length > 0) && (
-                  <PillTabs options={SIGNAL_FILTERS} value={signalFilter} onChange={setSignalFilter} aria-label="Signal type" />
+                  <PillTabs options={SIGNAL_FILTERS} value={signalFilter} onChange={setSignalFilter} aria-label="Signal type" slotGroup="signals.filter" />
                 )
               )}
             </div>
@@ -2665,17 +2697,28 @@ function ReceiptParserPageContent() {
       {lightboxUrl && (
         <div className="fixed inset-0 z-[60] flex flex-col bg-background" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <div className="flex items-center justify-end p-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
+            <NativeSlot
+              id="lightbox.close"
+              group="lightbox.header.trailing"
+              label="Close"
+              symbol="xmark"
+              onPress={() => {
                 setLightboxUrl(null)
                 setLightboxPathname(null)
               }}
-              aria-label="Close fullscreen"
             >
-              <X className="size-4" />
-            </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setLightboxUrl(null)
+                  setLightboxPathname(null)
+                }}
+                aria-label="Close fullscreen"
+              >
+                <X className="size-4" />
+              </Button>
+            </NativeSlot>
           </div>
           {lightboxPathname && isPdfFile(lightboxPathname) ? (
             <PdfViewer
@@ -2683,6 +2726,7 @@ function ReceiptParserPageContent() {
               className="flex-1"
               fullHeight
               showControls
+              slotGroup="lightbox.controls"
             />
           ) : (
             <div className="flex flex-1 items-center justify-center overflow-hidden px-4 pb-8">

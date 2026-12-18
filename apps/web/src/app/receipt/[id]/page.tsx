@@ -7,7 +7,7 @@ import { ReceiptThumbnail, receiptThumbnailKind, RECEIPT_CARD_CLASSES } from "@/
 import { PagePager } from "@/components/page-pager"
 import { DatePickerDialog } from "@/components/ui/date-picker-dialog"
 import { Button } from "@/components/ui/button"
-import { NativeSlot } from "@/components/native/native-slot"
+import { NativeSlot, NativeSlotGroup } from "@/components/native/native-slot"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -1108,6 +1108,7 @@ export function ReceiptDetail({
               className="flex-1"
               fullHeight
               showControls
+              slotGroup="viewer.controls"
             />
           ) : (
             <>
@@ -1138,43 +1139,49 @@ export function ReceiptDetail({
               </div>
 
               {/* Bottom zoom controls */}
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-sm px-1.5 py-1.5">
-                <PagePager page={pageIndex} count={pagePathnames.length} onChange={handlePageChange} />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-7 text-white hover:bg-white/20 hover:text-white"
-                  onClick={handleZoomOut}
-                  disabled={zoomScale <= 1}
-                  aria-label="Zoom out"
-                >
-                  <ZoomOut className="size-3.5" />
-                </Button>
-                <span className="min-w-[2.5rem] text-center text-xs font-medium text-white">
-                  {Math.round(zoomScale * 100)}%
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-7 text-white hover:bg-white/20 hover:text-white"
-                  onClick={handleZoomIn}
-                  disabled={zoomScale >= 5}
-                  aria-label="Zoom in"
-                >
-                  <ZoomIn className="size-3.5" />
-                </Button>
-                {zoomScale > 1 && (
+              <NativeSlotGroup id="viewer.controls" group="viewer.controls" className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-sm px-1.5 py-1.5">
+                <PagePager page={pageIndex} count={pagePathnames.length} onChange={handlePageChange} slotGroup="viewer.controls" />
+                <NativeSlot id="viewer.controls.zoomOut" group="viewer.controls" order={2} label="Zoom out" symbol="minus.magnifyingglass" disabled={zoomScale <= 1} outline={false} onPress={handleZoomOut}>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="size-7 text-white hover:bg-white/20 hover:text-white"
-                    onClick={handleResetZoom}
-                    aria-label="Reset zoom"
+                    onClick={handleZoomOut}
+                    disabled={zoomScale <= 1}
+                    aria-label="Zoom out"
                   >
-                    <RotateCcw className="size-3.5" />
+                    <ZoomOut className="size-3.5" />
                   </Button>
+                </NativeSlot>
+                <span className="min-w-[2.5rem] text-center text-xs font-medium text-white">
+                  {Math.round(zoomScale * 100)}%
+                </span>
+                <NativeSlot id="viewer.controls.zoomIn" group="viewer.controls" order={3} label="Zoom in" symbol="plus.magnifyingglass" disabled={zoomScale >= 5} outline={false} onPress={handleZoomIn}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-7 text-white hover:bg-white/20 hover:text-white"
+                    onClick={handleZoomIn}
+                    disabled={zoomScale >= 5}
+                    aria-label="Zoom in"
+                  >
+                    <ZoomIn className="size-3.5" />
+                  </Button>
+                </NativeSlot>
+                {zoomScale > 1 && (
+                  <NativeSlot id="viewer.controls.zoomReset" group="viewer.controls" order={4} label="Reset zoom" symbol="arrow.counterclockwise" outline={false} onPress={handleResetZoom}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7 text-white hover:bg-white/20 hover:text-white"
+                      onClick={handleResetZoom}
+                      aria-label="Reset zoom"
+                    >
+                      <RotateCcw className="size-3.5" />
+                    </Button>
+                  </NativeSlot>
                 )}
-              </div>
+              </NativeSlotGroup>
             </>
           )}
         </div>

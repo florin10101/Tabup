@@ -1,7 +1,45 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import { ZoomIn, ZoomOut, RotateCcw, Loader2, Download } from "lucide-react"
+import { NativeSlot, NativeSlotGroup } from "@/components/native/native-slot"
 import { Button } from "@/components/ui/button"
+import type { ReactNode } from "react"
+
+function ZoomSlot({
+  id,
+  group,
+  order,
+  label,
+  symbol,
+  disabled,
+  onPress,
+  children,
+}: {
+  id: string
+  group?: string
+  order: number
+  label: string
+  symbol: string
+  disabled?: boolean
+  onPress: () => void
+  children: ReactNode
+}) {
+  if (!group) return children
+  return (
+    <NativeSlot
+      id={`${group}.${id}`}
+      group={group}
+      order={order}
+      label={label}
+      symbol={symbol}
+      disabled={disabled}
+      outline={false}
+      onPress={onPress}
+    >
+      {children}
+    </NativeSlot>
+  )
+}
 
 interface PdfViewerProps {
   pdfUrl: string
@@ -14,6 +52,8 @@ interface PdfViewerProps {
   // Full height mode (for detail page)
   fullHeight?: boolean
   downloadFileName?: string
+  /** When set, the zoom and download buttons are published as native slots. */
+  slotGroup?: string
 }
 
 export function PdfViewer({
@@ -24,6 +64,7 @@ export function PdfViewer({
   showControls = true,
   fullHeight = false,
   downloadFileName = "receipt.pdf",
+  slotGroup,
 }: PdfViewerProps) {
   const [totalPages, setTotalPages] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
@@ -238,7 +279,11 @@ export function PdfViewer({
       
       {/* Controls - floating pill at bottom */}
       {showControls && totalPages > 0 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full bg-black/70 backdrop-blur-sm px-1.5 py-1.5">
+        <NativeSlotGroup
+          id={slotGroup ?? "pdf.controls"}
+          group={slotGroup}
+          className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full bg-black/70 backdrop-blur-sm px-1.5 py-1.5"
+        >
           {/* Page count */}
           {totalPages > 1 && (
             <>
@@ -251,52 +296,72 @@ export function PdfViewer({
           
           {/* Zoom controls */}
           <div className="flex items-center gap-0.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 text-white hover:bg-white/20 hover:text-white"
-              onClick={handleZoomOut}
-              disabled={zoomScale <= 1}
-              aria-label="Zoom out"
-            >
-              <ZoomOut className="size-3.5" />
-            </Button>
-            <span className="min-w-[2.5rem] text-center text-xs font-medium text-white">
-              {Math.round(zoomScale * 100)}%
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7 text-white hover:bg-white/20 hover:text-white"
-              onClick={handleZoomIn}
-              disabled={zoomScale >= 5}
-              aria-label="Zoom in"
-            >
-              <ZoomIn className="size-3.5" />
-            </Button>
-            {zoomScale > 1 && (
+            <ZoomSlot id="zoomOut" group={slotGroup} order={0} label="Zoom out" symbol="minus.magnifyingglass" disabled={zoomScale <= 1} onPress={handleZoomOut}>
               <Button
                 variant="ghost"
                 size="icon"
                 className="size-7 text-white hover:bg-white/20 hover:text-white"
-                onClick={handleResetZoom}
-                aria-label="Reset zoom"
+                onClick={handleZoomOut}
+                disabled={zoomScale <= 1}
+                aria-label="Zoom out"
               >
-                <RotateCcw className="size-3.5" />
+                <ZoomOut className="size-3.5" />
               </Button>
+            </ZoomSlot>
+            <span className="min-w-[2.5rem] text-center text-xs font-medium text-white">
+              {Math.round(zoomScale * 100)}%
+            </span>
+            <ZoomSlot id="zoomIn" group={slotGroup} order={1} label="Zoom in" symbol="plus.magnifyingglass" disabled={zoomScale >= 5} onPress={handleZoomIn}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 text-white hover:bg-white/20 hover:text-white"
+                onClick={handleZoomIn}
+                disabled={zoomScale >= 5}
+                aria-label="Zoom in"
+              >
+                <ZoomIn className="size-3.5" />
+              </Button>
+            </ZoomSlot>
+            {zoomScale > 1 && (
+              <ZoomSlot id="zoomReset" group={slotGroup} order={2} label="Reset zoom" symbol="arrow.counterclockwise" onPress={handleResetZoom}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 text-white hover:bg-white/20 hover:text-white"
+                  onClick={handleResetZoom}
+                  aria-label="Reset zoom"
+                >
+                  <RotateCcw className="size-3.5" />
+                </Button>
+              </ZoomSlot>
             )}
-            <Button
-              asChild
-              variant="ghost"
-              size="icon"
-              className="size-7 text-white hover:bg-white/20 hover:text-white"
+            <ZoomSlot
+              id="download"
+              group={slotGroup}
+              order={3}
+              label="Download PDF"
+              symbol="arrow.down.circle"
+              onPress={() => {
+                const link = document.createElement("a")
+                link.href = pdfUrl
+                link.download = downloadFileName
+                link.click()
+              }}
             >
-              <a href={pdfUrl} download={downloadFileName} aria-label="Download PDF" title="Download PDF">
-                <Download className="size-3.5" />
-              </a>
-            </Button>
+              <Button
+                asChild
+                variant="ghost"
+                size="icon"
+                className="size-7 text-white hover:bg-white/20 hover:text-white"
+              >
+                <a href={pdfUrl} download={downloadFileName} aria-label="Download PDF" title="Download PDF">
+                  <Download className="size-3.5" />
+                </a>
+              </Button>
+            </ZoomSlot>
           </div>
-        </div>
+        </NativeSlotGroup>
       )}
     </div>
   )

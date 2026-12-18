@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, PenLine, Sparkles } from 'lucide-react'
+import { NativeSlot } from '@/components/native/native-slot'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { useAssistantContext } from '@/lib/assistant/assistant-provider'
@@ -121,32 +122,38 @@ export function TicketDetail({ id }: { id: string }) {
       {ticket.status === 'closed' ? (
         <span />
       ) : (
-        <Button
-          variant="ghost"
-          className="gap-1.5 bg-muted/50"
-          onClick={() => setClosing(true)}
-          title="Mark this ticket as resolved"
-        >
-          <CheckCircle2 className="size-4" />
-          Close ticket
-        </Button>
-      )}
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" className="gap-1.5 bg-muted/50" onClick={openAssistant} title="Ask the assistant">
-          <Sparkles className="size-4" />
-          Ask AI
-        </Button>
-        {ticket.status === 'new' && (
+        <NativeSlot id="ticket.close" group="ticket.footer.leading" label="Close ticket" symbol="checkmark.circle" onPress={() => setClosing(true)}>
           <Button
             variant="ghost"
-            size="icon"
-            className="bg-muted/50"
-            onClick={() => setEditing(true)}
-            title="Edit ticket"
+            className="gap-1.5 bg-muted/50"
+            onClick={() => setClosing(true)}
+            title="Mark this ticket as resolved"
           >
-            <PenLine className="size-4" />
-            <span className="sr-only">Edit ticket</span>
+            <CheckCircle2 className="size-4" />
+            Close ticket
           </Button>
+        </NativeSlot>
+      )}
+      <div className="flex items-center gap-2">
+        <NativeSlot id="ticket.askAI" group="ticket.footer.trailing" order={0} label="Ask AI" symbol="sparkles" onPress={openAssistant}>
+          <Button variant="ghost" className="gap-1.5 bg-muted/50" onClick={openAssistant} title="Ask the assistant">
+            <Sparkles className="size-4" />
+            Ask AI
+          </Button>
+        </NativeSlot>
+        {ticket.status === 'new' && (
+          <NativeSlot id="ticket.edit" group="ticket.footer.trailing" order={1} label="Edit ticket" symbol="pencil" onPress={() => setEditing(true)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="bg-muted/50"
+              onClick={() => setEditing(true)}
+              title="Edit ticket"
+            >
+              <PenLine className="size-4" />
+              <span className="sr-only">Edit ticket</span>
+            </Button>
+          </NativeSlot>
         )}
       </div>
     </>

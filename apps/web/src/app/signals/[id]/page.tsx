@@ -383,6 +383,7 @@ export default function SignalDetailPage() {
                 <SegmentedControl
                   aria-label="Time span"
                   fullWidth
+                  slotGroup="signal.span"
                   itemClassName="px-0"
                   options={spanOptions.map((option) => ({
                     value: option.id,
@@ -391,18 +392,29 @@ export default function SignalDetailPage() {
                   value={isCustomActive ? "custom" : effectiveSpanId}
                   onChange={setSpanId}
                 >
-                  <button
-                    type="button"
-                    aria-label="Custom date range"
-                    aria-pressed={isCustomActive}
-                    onClick={() => setIsCustomPickerOpen(true)}
-                    className={segmentedItemClassName(
-                      isCustomActive,
-                      "flex min-w-0 flex-1 items-center justify-center px-0",
-                    )}
+                  <NativeSlot
+                    id="signal.span.custom"
+                    group="signal.span"
+                    order={spanOptions.length}
+                    label="Custom date range"
+                    symbol="calendar"
+                    selected={isCustomActive}
+                    outline={false}
+                    onPress={() => setIsCustomPickerOpen(true)}
                   >
-                    <CalendarRange className="size-4" />
-                  </button>
+                    <button
+                      type="button"
+                      aria-label="Custom date range"
+                      aria-pressed={isCustomActive}
+                      onClick={() => setIsCustomPickerOpen(true)}
+                      className={segmentedItemClassName(
+                        isCustomActive,
+                        "flex min-w-0 flex-1 items-center justify-center px-0",
+                      )}
+                    >
+                      <CalendarRange className="size-4" />
+                    </button>
+                  </NativeSlot>
                   <DateRangePickerDialog
                     open={isCustomPickerOpen}
                     onOpenChange={setIsCustomPickerOpen}
