@@ -29,7 +29,9 @@ public class NativeChromePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getCapabilities", returnType: CAPPluginReturnPromise),
     ]
 
-    private var overlay: NativeChromeOverlay?
+    /// Stored as UIView so this plugin type can compile below iOS 26; cast
+    /// only inside `#available(iOS 26.0, *)` where NativeChromeOverlay exists.
+    private var overlay: UIView?
     private var latestSlots: [ChromeSlot] = []
     private var lastTop: Double = -1
     private var lastBottom: Double = -1
@@ -65,7 +67,7 @@ public class NativeChromePlugin: CAPPlugin, CAPBridgedPlugin {
             self.latestSlots = slots
             if #available(iOS 26.0, *), !self.supportedGroups.isEmpty {
                 self.attachOverlayIfNeeded()
-                self.overlay?.apply(slots)
+                (self.overlay as? NativeChromeOverlay)?.apply(slots)
             }
             call.resolve()
         }
