@@ -1,6 +1,6 @@
 
 import { useState } from "react"
-import { Plus, X, Trash2 } from "lucide-react"
+import { Plus, X } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { LineItem, TaxLine, sumTaxLines } from "@/lib/receipt-schema"
@@ -9,6 +9,7 @@ import {
   ResponsiveDialogBody,
   ResponsiveDialogConfirm,
   ResponsiveDialogContent,
+  ResponsiveDialogDestructive,
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
@@ -388,15 +389,7 @@ export function ReceiptBreakdown({
               </ResponsiveDialogBody>
 
               <ResponsiveDialogFooter>
-                <Button
-                  type="button"
-                  variant="trash"
-                  size="icon"
-                  onClick={() => removeItem(editingIndex)}
-                  title="Delete item"
-                >
-                  <Trash2 className="size-4" />
-                </Button>
+                <ResponsiveDialogDestructive label="Delete item" onClick={() => removeItem(editingIndex)} />
                 <ResponsiveDialogConfirm label="Done" onClick={() => setEditingIndex(null)} />
               </ResponsiveDialogFooter>
             </>

@@ -1,6 +1,6 @@
 # Tab Up iOS shell
 
-Capacitor iOS app that loads the deployed Tab Up website in a `WKWebView`. Screens stay on the website; this package only owns the shell (splash, status bar, keyboard, permissions, Liquid Glass launcher on iOS 26+).
+Capacitor iOS app that loads the deployed Tab Up website in a `WKWebView`. Screens stay on the website; this package only owns the shell (splash, status bar, keyboard, permissions, Liquid Glass chrome on iOS 26+).
 
 ## Configure
 
@@ -48,11 +48,11 @@ npx cap open ios
 
 ## Liquid Glass
 
-On **iOS 26+**, the local `tabup-liquid-glass` plugin draws native glass controls and injects `src/tabup-launcher-inject.js` so the website launcher buttons are hidden while the native ones mirror them.
+On **iOS 26+**, the `NativeChrome` plugin (same `tabup-liquid-glass` package) draws every published slot as Liquid Glass: headers, tabs, footers, dialogs, search, the assistant composer, the camera controls, and the floating pill. The website hides those controls only after the shell reports `supportedGroups: ["*"]`. There is no `ios/` folder in this checkout; create a fresh one on the Mac with the commands above so Xcode picks up `NativeChrome`. Then set the development team again. The bundle id stays `com.receiptly.app`.
 
-On older supported iOS (deployment target 16+), native glass is not drawn; the website buttons stay visible. `src/tabup-shell-inject.js` still hides the splash and helps long-background reload.
+On older iOS the shell reports no supported groups, so the website buttons stay visible and no glass is drawn.
 
-Canonical inject scripts live in `src/`. Copies under `plugins/liquid-glass/ios/Sources/LiquidGlassPlugin/assets/` ship inside the plugin bundle—keep those copies identical if you edit the scripts.
+`src/tabup-shell-inject.js` still hides the splash, tracks the keyboard, and pads the status bar. It is no longer paired with `tabup-launcher-inject.js`. Keep the shell script copy under `plugins/liquid-glass/ios/Sources/LiquidGlassPlugin/assets/` identical to `src/tabup-shell-inject.js`.
 
 ## Out of scope here
 

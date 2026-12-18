@@ -40,6 +40,7 @@ import { DateRangePickerDialog } from "@/components/ui/date-picker-dialog"
 import { PillTabs } from "@/components/ui/pill-tabs"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { NativeSlot } from "@/components/native/native-slot"
 import { Spinner } from "@/components/ui/spinner"
 import { Badge } from "@/components/ui/badge"
 
@@ -389,9 +390,10 @@ function ActivityTabs({
       aria-label="View"
       value={value}
       onChange={onChange}
+      slotGroup="home.tabs"
       options={[
-        { value: "activity", label: "Activity" },
-        { value: "signals", label: "Signals" },
+        { value: "activity", label: "Activity", symbol: "list.bullet" },
+        { value: "signals", label: "Signals", symbol: "bell" },
       ]}
     />
   )
@@ -1783,9 +1785,11 @@ function ReceiptParserPageContent() {
         <header className="sticky top-0 z-10 shrink-0 pt-[env(safe-area-inset-top)]">
           <div className="relative mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-4 sm:py-3">
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={() => navigate('/settings')}>
-                <User className="size-4" />
-              </Button>
+              <NativeSlot id="header.account" group="header.leading" label="Account" symbol="person" onPress={() => navigate('/settings')}>
+                <Button variant="ghost" size="sm" onClick={() => navigate('/settings')} aria-label="Account">
+                  <User className="size-4" />
+                </Button>
+              </NativeSlot>
             </div>
             <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2">
               <img
@@ -2468,9 +2472,11 @@ function ReceiptParserPageContent() {
                   </span>
                   <span className="text-base font-semibold">Potential Duplicate</span>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => setDuplicateModalReceipt(null)}>
-                  <X className="size-4" />
-                </Button>
+                <NativeSlot id="duplicate.close" group="duplicate.header.trailing" label="Close" symbol="xmark" onPress={() => setDuplicateModalReceipt(null)}>
+                  <Button variant="ghost" size="icon" onClick={() => setDuplicateModalReceipt(null)} aria-label="Close">
+                    <X className="size-4" />
+                  </Button>
+                </NativeSlot>
               </div>
             </header>
 
@@ -2599,28 +2605,49 @@ function ReceiptParserPageContent() {
             {/* Fixed footer */}
             <div className="border-t bg-background shrink-0" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
               <div className="mx-auto max-w-6xl px-4 py-3 flex flex-row justify-end gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 sm:flex-none"
-                  onClick={async () => {
+                <NativeSlot
+                  id="duplicate.keep"
+                  group="duplicate.footer"
+                  label="Keep"
+                  onPress={async () => {
                     await handleKeepReceipt(flagged)
                     setDuplicateModalReceipt(null)
                   }}
                 >
-                  Keep
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  className="flex-1 sm:flex-none"
-                  onClick={() => {
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 sm:flex-none"
+                    onClick={async () => {
+                      await handleKeepReceipt(flagged)
+                      setDuplicateModalReceipt(null)
+                    }}
+                  >
+                    Keep
+                  </Button>
+                </NativeSlot>
+                <NativeSlot
+                  id="duplicate.delete"
+                  group="duplicate.footer"
+                  order={1}
+                  label="Delete Duplicate"
+                  onPress={() => {
                     setDuplicateModalReceipt(null)
                     setDeleteReceipt(flagged)
                   }}
                 >
-                  Delete Duplicate
-                </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="flex-1 sm:flex-none"
+                    onClick={() => {
+                      setDuplicateModalReceipt(null)
+                      setDeleteReceipt(flagged)
+                    }}
+                  >
+                    Delete Duplicate
+                  </Button>
+                </NativeSlot>
               </div>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 import { Camera, Sparkles, Plus, Search } from "lucide-react"
 import type { AssistantController } from "@/lib/assistant/use-assistant"
+import { NativeSlot, NativeSlotGroup } from "@/components/native/native-slot"
 
 /**
  * Floating launcher for the AI assistant, "add expense", and (mobile-only)
@@ -98,39 +99,45 @@ export function AssistantLaunchFabs({
         className={`pointer-events-none fixed inset-x-0 bottom-0 z-50 justify-start pl-4 transition-[padding-bottom] duration-200 ease-in-out md:hidden ${mobileHidden ? "hidden" : "flex"}`}
         style={{ paddingBottom: mobileBottomOffset }}
       >
-        <div className="pointer-events-auto flex items-center gap-0 rounded-full border border-border bg-background p-0">
+        <NativeSlotGroup id="fab.pill" group="floating.leading" className="pointer-events-auto flex items-center gap-0 rounded-full border border-border bg-background p-0">
           {onCamera && (
-            <button
-              type="button"
-              onClick={onCamera}
-              className="flex size-[50px] shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted active:scale-95"
-              aria-label="Open camera"
-            >
-              <Camera className="size-6" />
-            </button>
+            <NativeSlot id="fab.camera" group="floating.leading" order={0} label="Open camera" symbol="camera" hidden={mobileHidden} outline={false} onPress={onCamera}>
+              <button
+                type="button"
+                onClick={onCamera}
+                className="flex size-[50px] shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted active:scale-95"
+                aria-label="Open camera"
+              >
+                <Camera className="size-6" />
+              </button>
+            </NativeSlot>
           )}
           {onAddExpense && (
-            <button
-              type="button"
-              onClick={onAddExpense}
-              className="flex size-[50px] shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted active:scale-95"
-              aria-label={addLabel}
-            >
-              <Plus className="size-6" />
-            </button>
+            <NativeSlot id="fab.add" group="floating.leading" order={1} label={addLabel} symbol="plus" hidden={mobileHidden} outline={false} onPress={onAddExpense}>
+              <button
+                type="button"
+                onClick={onAddExpense}
+                className="flex size-[50px] shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted active:scale-95"
+                aria-label={addLabel}
+              >
+                <Plus className="size-6" />
+              </button>
+            </NativeSlot>
           )}
           {onSearch && (
-            <button
-              type="button"
-              onClick={onSearch}
-              data-receipt-search-toggle
-              className="flex size-[50px] shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted active:scale-95"
-              aria-label="Search"
-            >
-              <Search className="size-6" />
-            </button>
+            <NativeSlot id="fab.search" group="floating.leading" order={2} label="Search" symbol="magnifyingglass" hidden={mobileHidden} outline={false} onPress={onSearch}>
+              <button
+                type="button"
+                onClick={onSearch}
+                data-receipt-search-toggle
+                className="flex size-[50px] shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted active:scale-95"
+                aria-label="Search"
+              >
+                <Search className="size-6" />
+              </button>
+            </NativeSlot>
           )}
-        </div>
+        </NativeSlotGroup>
       </div>
 
       {/* Mobile: standalone Ask AI button, right-anchored. */}
@@ -138,14 +145,16 @@ export function AssistantLaunchFabs({
         className={`pointer-events-none fixed right-4 bottom-0 z-50 transition-[padding-bottom] duration-200 ease-in-out md:hidden ${mobileHidden ? "hidden" : "block"}`}
         style={{ paddingBottom: mobileBottomOffset }}
       >
-        <button
-          type="button"
-          onClick={openAssistant}
-          className="pointer-events-auto flex size-[52px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform hover:brightness-95 active:scale-95"
-          aria-label="Ask AI assistant"
-        >
-          <Sparkles className="size-6" />
-        </button>
+        <NativeSlot id="fab.assistant" group="floating.trailing" label="Ask AI assistant" symbol="sparkles" prominent hidden={mobileHidden} onPress={openAssistant}>
+          <button
+            type="button"
+            onClick={openAssistant}
+            className="pointer-events-auto flex size-[52px] shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform hover:brightness-95 active:scale-95"
+            aria-label="Ask AI assistant"
+          >
+            <Sparkles className="size-6" />
+          </button>
+        </NativeSlot>
       </div>
     </>
   )

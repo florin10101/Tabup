@@ -14,7 +14,6 @@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { LineChart, Sparkles, CalendarClock } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { IntentSummary } from "@/components/monitors/intent-summary"
 import { ReferencesEditor } from "@/components/monitors/references-editor"
 import {
@@ -25,6 +24,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogTitle,
   ResponsiveDialogConfirm,
+  ResponsiveDialogSecondary,
 } from "@/components/ui/responsive-dialog"
 import { buildMonitorInput, monitorToIntent } from "@/lib/monitors/intent"
 import { createMonitorRequest, updateMonitorRequest } from "@/lib/monitors/use-monitors"
@@ -223,9 +223,7 @@ export function ManualSignalEditor({
 
         {step === "form" && intent && (
           <ResponsiveDialogFooter>
-            <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={saving} className="text-muted-foreground">
-              Cancel
-            </Button>
+            <ResponsiveDialogSecondary label="Cancel" onClick={() => onOpenChange(false)} disabled={saving} />
             <ResponsiveDialogConfirm label={saveLabel} onClick={handleSave} loading={saving} />
           </ResponsiveDialogFooter>
         )}

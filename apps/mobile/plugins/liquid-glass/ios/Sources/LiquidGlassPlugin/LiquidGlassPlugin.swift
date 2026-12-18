@@ -1,5 +1,4 @@
 import Foundation
-import UIKit
 import Capacitor
 import WebKit
 
@@ -12,19 +11,10 @@ public class LiquidGlassPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "pageReady", returnType: CAPPluginReturnPromise),
     ]
 
-    private var launcherView: UIView?
-    private var currentAddLabel: String = "Add expense"
     private var backgroundedAt: Date?
     private var splashHidden = false
     private var installedUserScripts = Set<String>()
     private let longBackground: TimeInterval = 6 * 60 * 60
-
-    private var supportsGlass: Bool {
-        if #available(iOS 26.0, *) {
-            return true
-        }
-        return false
-    }
 
     public override func load() {
         NotificationCenter.default.addObserver(
@@ -40,18 +30,12 @@ public class LiquidGlassPlugin: CAPPlugin, CAPBridgedPlugin {
             object: nil
         )
 
-        // Shell script (splash + focus helper) on every iOS version.
-        // Launcher hide/observe + glass UI only on iOS 26+.
+        // Shell script (splash, status bar, keyboard, safe-area) on every iOS
+        // version. The floating launcher is drawn by NativeChrome on iOS 26,
+        // so the DOM-scraping launcher script is no longer injected.
         queueInjectedScript(path: "tabup-shell-inject.js")
-        if supportsGlass {
-            queueInjectedScript(path: "tabup-launcher-inject.js")
-        }
         DispatchQueue.main.async { [weak self] in
             self?.installUserScriptIfNeeded(path: "tabup-shell-inject.js")
-            if self?.supportsGlass == true {
-                self?.installUserScriptIfNeeded(path: "tabup-launcher-inject.js")
-                self?.attachLauncher()
-            }
         }
     }
 
@@ -59,28 +43,9 @@ public class LiquidGlassPlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.removeObserver(self)
     }
 
+    /// Kept so an older injected script cannot reject. The launcher overlay is
+    /// no longer attached; NativeChrome draws those buttons from slots.
     @objc func setVisibility(_ call: CAPPluginCall) {
-        let camera = call.getBool("camera") ?? false
-        let add = call.getBool("add") ?? false
-        let search = call.getBool("search") ?? false
-        let ask = call.getBool("ask") ?? false
-        let addLabel = call.getString("addLabel")
-        if let addLabel, !addLabel.isEmpty {
-            currentAddLabel = addLabel
-        }
-
-        DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            if #available(iOS 26.0, *) {
-                (self.launcherView as? LiquidGlassLauncherView)?.setVisibility(
-                    camera: camera,
-                    add: add,
-                    addLabel: addLabel,
-                    search: search,
-                    ask: ask
-                )
-            }
-        }
         call.resolve()
     }
 
@@ -126,35 +91,6 @@ public class LiquidGlassPlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
         return nil
-    }
-
-    private func attachLauncher() {
-        guard #available(iOS 26.0, *) else { return }
-        guard launcherView == nil else { return }
-        guard let host = bridge?.viewController?.view else { return }
-
-        let launcher = LiquidGlassLauncherView()
-        launcher.translatesAutoresizingMaskIntoConstraints = false
-        launcher.onAction = { [weak self] action in
-            self?.forwardClick(action: action)
-        }
-        host.addSubview(launcher)
-        NSLayoutConstraint.activate([
-            launcher.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-            launcher.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            launcher.topAnchor.constraint(equalTo: host.topAnchor),
-            launcher.bottomAnchor.constraint(equalTo: host.bottomAnchor),
-        ])
-        launcherView = launcher
-    }
-
-    private func forwardClick(action: String) {
-        let escapedLabel = currentAddLabel
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "'", with: "\\'")
-        let js =
-            "window.__tabUpClickLauncher && window.__tabUpClickLauncher('\(action)', '\(escapedLabel)');"
-        bridge?.eval(js: js)
     }
 
     private func hideSplashIfNeeded() {

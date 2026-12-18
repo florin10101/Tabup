@@ -5,6 +5,7 @@ import useSWR from 'swr'
 import { createPortal } from 'react-dom'
 import { ImageOff, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { NativeSlot } from '@/components/native/native-slot'
 import { Skeleton } from '@/components/ui/skeleton'
 import { fetchAttachmentBlob } from '@/lib/support/attachments-client'
 import type { TicketAttachment } from '@/lib/support/schema'
@@ -50,16 +51,18 @@ function SimpleViewer({ src, alt, onClose }: { src: string; alt: string; onClose
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
       onClick={onClose}
     >
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="absolute right-3 top-3 text-white hover:bg-white/10 hover:text-white"
-        onClick={onClose}
-        aria-label="Close"
-      >
-        <X className="size-5" />
-      </Button>
+      <NativeSlot id="viewer.close" group="viewer.header.trailing" label="Close" symbol="xmark" onPress={onClose}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="absolute right-3 top-3 text-white hover:bg-white/10 hover:text-white"
+          onClick={onClose}
+          aria-label="Close"
+        >
+          <X className="size-5" />
+        </Button>
+      </NativeSlot>
       <img
         src={src}
         alt={alt}

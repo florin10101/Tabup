@@ -4,6 +4,7 @@ import { updateEmail } from 'firebase/auth'
 import { ArrowLeft } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { NativeSlot } from '@/components/native/native-slot'
 import { Spinner } from '@/components/ui/spinner'
 import { auth } from '@/lib/firebase'
 import { formatPhoneInput, toUSPhoneE164 } from '@/lib/phone'
@@ -93,6 +94,7 @@ export function OnboardingFlow({ profile, email, next, initialPlanId = null }: O
 
   const stepId = steps[stepIndex].id
   const scrollRef = useRef<HTMLElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
   const skipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -264,20 +266,29 @@ export function OnboardingFlow({ profile, email, next, initialPlanId = null }: O
 
   return (
     <main ref={scrollRef} className="fixed inset-0 overflow-y-auto overflow-x-hidden overscroll-contain bg-background">
-      <form onSubmit={handleContinue} noValidate className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
+      <form ref={formRef} onSubmit={handleContinue} noValidate className="mx-auto flex min-h-dvh w-full max-w-md flex-col">
         <header className="sticky top-0 z-10 grid shrink-0 grid-cols-[minmax(4rem,auto)_1fr_minmax(4rem,auto)] items-center bg-background px-4 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-gradient-to-b after:from-background after:to-transparent">
           {canGoBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => goTo(stepIndex - 1)}
+            <NativeSlot
+              id="onboarding.back"
+              group="onboarding.header.leading"
+              label="Back"
+              symbol="chevron.left"
               disabled={isSubmitting}
-              aria-label="Back"
-              className="justify-self-start"
+              onPress={() => goTo(stepIndex - 1)}
             >
-              <ArrowLeft className="size-4" />
-            </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => goTo(stepIndex - 1)}
+                disabled={isSubmitting}
+                aria-label="Back"
+                className="justify-self-start"
+              >
+                <ArrowLeft className="size-4" />
+              </Button>
+            </NativeSlot>
           ) : (
             <span />
           )}
@@ -285,15 +296,22 @@ export function OnboardingFlow({ profile, email, next, initialPlanId = null }: O
             {stepId !== 'welcome' && <Stepper steps={steps} current={stepIndex} />}
           </div>
           {isIntroStep && stepId !== 'welcome' ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => goTo(firstInputStepIndex)}
-              className="justify-self-end text-muted-foreground"
+            <NativeSlot
+              id="onboarding.skip"
+              group="onboarding.header.trailing"
+              label="Skip"
+              onPress={() => goTo(firstInputStepIndex)}
             >
-              Skip
-            </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => goTo(firstInputStepIndex)}
+                className="justify-self-end text-muted-foreground"
+              >
+                Skip
+              </Button>
+            </NativeSlot>
           ) : stepId === 'phone' && (!awaitingCode || canSkipPhone) ? (
             <Button
               type="button"
@@ -373,15 +391,24 @@ export function OnboardingFlow({ profile, email, next, initialPlanId = null }: O
                 Skip
               </Button>
             )}
-            <Button
-              type="submit"
-              size="lg"
-              className="h-12 w-full rounded-full text-base"
+            <NativeSlot
+              id="onboarding.continue"
+              group="onboarding.footer"
+              label={continueLabel}
+              prominent
               disabled={isSubmitting || (stepId === 'plan' && !selectedPlanId)}
+              onPress={() => formRef.current?.requestSubmit()}
             >
-              {isSubmitting && <Spinner />}
-              {continueLabel}
-            </Button>
+              <Button
+                type="submit"
+                size="lg"
+                className="h-12 w-full rounded-full text-base"
+                disabled={isSubmitting || (stepId === 'plan' && !selectedPlanId)}
+              >
+                {isSubmitting && <Spinner />}
+                {continueLabel}
+              </Button>
+            </NativeSlot>
           </div>
         </footer>
       </form>

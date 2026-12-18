@@ -6,6 +6,7 @@ import { loginPathFor } from '@/lib/safe-return-path'
 import { updateEmail, updatePassword, validatePassword } from 'firebase/auth'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { Button } from '@/components/ui/button'
+import { NativeSlot } from '@/components/native/native-slot'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
@@ -38,6 +39,7 @@ import {
   ResponsiveDialogBody,
   ResponsiveDialogConfirm,
   ResponsiveDialogContent,
+  ResponsiveDialogDestructive,
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
@@ -1763,18 +1765,15 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
             />
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter>
-            <Button
-              variant="trash"
-              size="icon"
+            <ResponsiveDialogDestructive
+              label="Delete"
               onClick={() => {
                 if (editingAliasId) {
                   removeAlias(editingAliasId)
                   setEditAliasEmailOpen(false)
                 }
               }}
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            />
             <ResponsiveDialogConfirm
               label="Save email"
               onClick={async () => {
@@ -1933,18 +1932,15 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
             />
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter>
-            <Button
-              variant="trash"
-              size="icon"
+            <ResponsiveDialogDestructive
+              label="Delete"
               onClick={() => {
                 if (editingPhoneAliasId) {
                   removePhoneAlias(editingPhoneAliasId)
                   setEditAliasPhoneOpen(false)
                 }
               }}
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            />
             <ResponsiveDialogConfirm
               label="Save phone"
               onClick={async () => {
@@ -2080,18 +2076,15 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
             </div>
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter>
-            <Button
-              variant="trash"
-              size="icon"
+            <ResponsiveDialogDestructive
+              label="Delete"
               onClick={() => {
                 if (editingCardId) {
                   removeIdentitySignal(editingCardId)
                   setEditCardOpen(false)
                 }
               }}
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            />
             <ResponsiveDialogConfirm
               label="Save card"
               onClick={async () => {
@@ -2149,18 +2142,15 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
             />
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter>
-            <Button
-              variant="trash"
-              size="icon"
+            <ResponsiveDialogDestructive
+              label="Delete"
               onClick={() => {
                 if (editingAddressId) {
                   removeIdentitySignal(editingAddressId)
                   setEditAddressOpen(false)
                 }
               }}
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            />
             <ResponsiveDialogConfirm
               label="Save address"
               onClick={async () => {
@@ -2232,18 +2222,15 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
             </div>
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter>
-            <Button
-              variant="trash"
-              size="icon"
+            <ResponsiveDialogDestructive
+              label="Delete"
               onClick={() => {
                 if (editingGroupId) {
                   deleteGroup(editingGroupId)
                   setEditGroupOpen(false)
                 }
               }}
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            />
             <ResponsiveDialogConfirm label="Save group" onClick={updateGroup} loading={isSaving} disabled={!formGroupName.trim()} />
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
@@ -2287,17 +2274,38 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
             </div>
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter stacked>
-            <Button variant="outline" onClick={() => setDeleteAccountOpen(false)} disabled={isDeletingAccount}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDeleteAccount}
-              disabled={deleteConfirmText !== 'DELETE' || isDeletingAccount}
+            <NativeSlot
+              id="modal.deleteAccount.cancel"
+              group="modal.footer.leading"
+              order={0}
+              label="Cancel"
+              symbol="xmark"
+              disabled={isDeletingAccount}
+              onPress={() => setDeleteAccountOpen(false)}
             >
-              {isDeletingAccount ? <Spinner className="size-4 mr-2" /> : <Trash2 className="size-4 mr-2" />}
-              Delete my account
-            </Button>
+              <Button variant="outline" onClick={() => setDeleteAccountOpen(false)} disabled={isDeletingAccount}>
+                Cancel
+              </Button>
+            </NativeSlot>
+            <NativeSlot
+              id="modal.deleteAccount.confirm"
+              group="modal.footer.trailing"
+              order={1}
+              label="Delete my account"
+              symbol="trash"
+              prominent
+              disabled={deleteConfirmText !== 'DELETE' || isDeletingAccount}
+              onPress={handleDeleteAccount}
+            >
+              <Button
+                variant="destructive"
+                onClick={handleDeleteAccount}
+                disabled={deleteConfirmText !== 'DELETE' || isDeletingAccount}
+              >
+                {isDeletingAccount ? <Spinner className="size-4 mr-2" /> : <Trash2 className="size-4 mr-2" />}
+                Delete my account
+              </Button>
+            </NativeSlot>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
       </ResponsiveDialog>

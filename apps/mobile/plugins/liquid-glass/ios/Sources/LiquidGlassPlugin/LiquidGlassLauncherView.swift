@@ -1,7 +1,7 @@
 import UIKit
 
-/// Floating Liquid Glass controls that mirror the website mobile launcher.
-/// Drawn only on iOS 26+; older systems keep the website buttons.
+/// Previous fixed launcher (camera, add, search, Ask AI).
+/// NativeChrome draws those groups now. This view is not attached.
 @available(iOS 26.0, *)
 final class LiquidGlassLauncherView: UIView {
     private let leftGlass = UIVisualEffectView()

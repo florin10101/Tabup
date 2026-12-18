@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { NativeSlot, NativeSlotGroup } from "@/components/native/native-slot"
 
 // A fixed item height (32px) plus the container's p-1 gives a 40px control, and a
 // transparent inactive border keeps it identical when the selection changes —
@@ -24,6 +25,8 @@ type SegmentedControlOption<T extends string> = {
   value: T
   label: React.ReactNode
   ariaLabel?: string
+  /** SF Symbol shown by the native control. */
+  symbol?: string
 }
 
 type SegmentedControlProps<T extends string> = {
@@ -34,6 +37,8 @@ type SegmentedControlProps<T extends string> = {
   // Stretch to the container on every breakpoint (default is full width on
   // mobile, shrink-to-fit from md up).
   fullWidth?: boolean
+  // Publishes each option as a native slot in this group (ids `${slotGroup}.${value}`).
+  slotGroup?: string
   className?: string
   itemClassName?: string
   // Extra items rendered after the options, e.g. a popover trigger. Style them
@@ -49,37 +54,65 @@ export function SegmentedControl<T extends string>({
   onChange,
   "aria-label": ariaLabel,
   fullWidth = false,
+  slotGroup,
   className,
   itemClassName,
   children,
 }: SegmentedControlProps<T>) {
-  return (
-    <div
-      role="tablist"
-      aria-label={ariaLabel}
-      className={cn(
-        "flex w-full items-center gap-0.5 rounded-full bg-muted p-1",
-        !fullWidth && "md:inline-flex md:w-auto",
-        className,
-      )}
-    >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="tab"
-          aria-selected={value === option.value}
-          aria-label={option.ariaLabel}
-          onClick={() => onChange(option.value)}
-          className={segmentedItemClassName(
-            value === option.value,
-            cn("min-w-0 flex-1", !fullWidth && "md:flex-none", itemClassName),
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
+  const containerClassName = cn(
+    "flex w-full items-center gap-0.5 rounded-full bg-muted p-1",
+    !fullWidth && "md:inline-flex md:w-auto",
+    className,
+  )
+  const items = (
+    <>
+      {options.map((option, index) => {
+        const button = (
+          <button
+            key={option.value}
+            type="button"
+            role="tab"
+            aria-selected={value === option.value}
+            aria-label={option.ariaLabel}
+            onClick={() => onChange(option.value)}
+            className={segmentedItemClassName(
+              value === option.value,
+              cn("min-w-0 flex-1", !fullWidth && "md:flex-none", itemClassName),
+            )}
+          >
+            {option.label}
+          </button>
+        )
+        if (!slotGroup) return button
+        return (
+          <NativeSlot
+            key={option.value}
+            id={`${slotGroup}.${option.value}`}
+            group={slotGroup}
+            order={index}
+            label={option.ariaLabel ?? (typeof option.label === "string" ? option.label : option.value)}
+            symbol={option.symbol}
+            selected={value === option.value}
+            outline={false}
+            onPress={() => onChange(option.value)}
+          >
+            {button}
+          </NativeSlot>
+        )
+      })}
       {children}
-    </div>
+    </>
+  )
+  if (!slotGroup) {
+    return (
+      <div role="tablist" aria-label={ariaLabel} className={containerClassName}>
+        {items}
+      </div>
+    )
+  }
+  return (
+    <NativeSlotGroup id={slotGroup} group={slotGroup} role="tablist" aria-label={ariaLabel} className={containerClassName}>
+      {items}
+    </NativeSlotGroup>
   )
 }

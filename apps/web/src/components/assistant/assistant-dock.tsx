@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUp, BookOpen, FileText, Paperclip, Plus, Square, X } fr
 import { AssistantTranscript } from './assistant-chat'
 import { collapseAssistantOnMobileNav } from './collapse-on-mobile-nav'
 import { Button } from '@/components/ui/button'
+import { NativeSlot } from '@/components/native/native-slot'
 import { PdfThumbnail } from '@/components/pdf-thumbnail'
 import { ACCEPTED_FILE_TYPES } from '@/lib/receipt-schema'
 import { useContextualSuggestions } from '@/lib/assistant/use-contextual-suggestions'
@@ -119,9 +120,12 @@ function buildAssistantCopy(pageContext: AssistantPageContext): {
 export function AssistantPill({
   assistant,
   className,
+  nativeSlots = false,
 }: {
   assistant: AssistantController
   className?: string
+  /** Publish the composer controls to the native iOS shell. Only the mobile dock sets this. */
+  nativeSlots?: boolean
 }) {
   const {
     input,
@@ -234,23 +238,36 @@ export function AssistantPill({
       <label htmlFor="assistant-input" className="sr-only">
         {placeholder}
       </label>
-      <textarea
-        id="assistant-input"
-        ref={textareaRef}
-        rows={2}
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter' || e.shiftKey) return
-          if (e.nativeEvent.isComposing || e.keyCode === 229) return
-          e.preventDefault()
-          submit(input)
-        }}
+      <NativeSlot
+        enabled={nativeSlots}
+        id="assistant.input"
+        group="assistant.composer"
+        order={0}
+        kind="input"
+        label={placeholder}
         placeholder={placeholder}
-        className={`w-full resize-none overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-3 text-sm leading-6 text-foreground placeholder:text-muted-foreground focus:outline-none ${
-          attachments.length === 0 && !attachmentError ? '-mt-1.5 h-[3.875rem] pt-3.5' : 'h-14 pt-2'
-        }`}
-      />
+        value={input}
+        onInput={setInput}
+        onPress={() => submit(input)}
+      >
+        <textarea
+          id="assistant-input"
+          ref={textareaRef}
+          rows={2}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.shiftKey) return
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return
+            e.preventDefault()
+            submit(input)
+          }}
+          placeholder={placeholder}
+          className={`w-full resize-none overflow-y-auto whitespace-pre-wrap break-words bg-transparent px-3 text-sm leading-6 text-foreground placeholder:text-muted-foreground focus:outline-none ${
+            attachments.length === 0 && !attachmentError ? '-mt-1.5 h-[3.875rem] pt-3.5' : 'h-14 pt-2'
+          }`}
+        />
+      </NativeSlot>
       <div className="flex items-center justify-between">
         <input
           ref={fileInputRef}
@@ -263,34 +280,56 @@ export function AssistantPill({
             e.target.value = ''
           }}
         />
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          aria-label="Attach a photo or PDF"
-          title="Attach a photo or PDF"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95 md:size-9"
+        <NativeSlot
+          enabled={nativeSlots}
+          id="assistant.attach"
+          group="assistant.composer"
+          order={1}
+          label="Attach a photo or PDF"
+          symbol="paperclip"
+          onPress={() => fileInputRef.current?.click()}
         >
-          <Paperclip className="size-4" />
-        </button>
-        {busy ? (
           <button
             type="button"
-            onClick={() => stop()}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-muted/70 active:scale-95 md:size-9"
-            aria-label="Stop generating"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Attach a photo or PDF"
+            title="Attach a photo or PDF"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95 md:size-9"
           >
-            <Square className="size-3.5 fill-current" />
+            <Paperclip className="size-4" />
           </button>
-        ) : (
-          <button
-            type="submit"
-            disabled={!input.trim() && attachments.length === 0}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-all hover:brightness-95 active:scale-95 disabled:opacity-40 md:size-9"
-            aria-label="Send message"
-          >
-            <ArrowUp className="size-4" />
-          </button>
-        )}
+        </NativeSlot>
+        <NativeSlot
+          enabled={nativeSlots}
+          id="assistant.send"
+          group="assistant.composer"
+          order={2}
+          label={busy ? 'Stop generating' : 'Send message'}
+          symbol={busy ? 'stop.fill' : 'arrow.up'}
+          prominent
+          disabled={!busy && !input.trim() && attachments.length === 0}
+          onPress={() => (busy ? stop() : submit(input))}
+        >
+          {busy ? (
+            <button
+              type="button"
+              onClick={() => stop()}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-colors hover:bg-muted/70 active:scale-95 md:size-9"
+              aria-label="Stop generating"
+            >
+              <Square className="size-3.5 fill-current" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!input.trim() && attachments.length === 0}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-all hover:brightness-95 active:scale-95 disabled:opacity-40 md:size-9"
+              aria-label="Send message"
+            >
+              <ArrowUp className="size-4" />
+            </button>
+          )}
+        </NativeSlot>
       </div>
     </form>
   )
@@ -301,12 +340,15 @@ export function AssistantPanel({
   assistant,
   onBack,
   composer,
+  nativeSlots = false,
 }: {
   assistant: AssistantController
   /** Returns to the chats panel this conversation was opened from. */
   onBack?: () => void
   /** Rendered as a floating card over the bottom of the transcript. */
   composer?: React.ReactNode
+  /** Publish header buttons to the native iOS shell. Only the mobile dock sets this. */
+  nativeSlots?: boolean
 }) {
   const {
     messages,
@@ -357,42 +399,76 @@ export function AssistantPanel({
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex min-w-0 items-center gap-1">
             {showBackButton && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onBack}
-                aria-label="Back to chats"
-                title="Back to chats"
-                className="-ml-1 text-muted-foreground"
+              <NativeSlot
+                enabled={nativeSlots}
+                id="assistant.back"
+                group="assistant.header.leading"
+                order={0}
+                label="Back to chats"
+                symbol="chevron.left"
+                hidden={!hasComposer}
+                onPress={() => onBack?.()}
               >
-                <ArrowLeft className="size-4" />
-              </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onBack}
+                  aria-label="Back to chats"
+                  title="Back to chats"
+                  className="-ml-1 text-muted-foreground"
+                >
+                  <ArrowLeft className="size-4" />
+                </Button>
+              </NativeSlot>
             )}
             <h2 className="text-lg font-semibold">
               {pageContext.type === 'support' ? 'Support' : 'Assistant'}
             </h2>
           </div>
           <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={startNewChat}
+            <NativeSlot
+              enabled={nativeSlots}
+              id="assistant.new"
+              group="assistant.header.trailing"
+              order={0}
+              label="New chat"
+              symbol="plus"
+              hidden={!hasComposer}
               disabled={!hasConversation}
-              aria-label="New chat"
-              title="New chat"
-              className="text-muted-foreground"
+              onPress={startNewChat}
             >
-              <Plus className="size-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => changeOpen(false)}
-              aria-label="Close assistant"
-              className="text-muted-foreground"
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={startNewChat}
+                disabled={!hasConversation}
+                aria-label="New chat"
+                title="New chat"
+                className="text-muted-foreground"
+              >
+                <Plus className="size-4" />
+              </Button>
+            </NativeSlot>
+            <NativeSlot
+              enabled={nativeSlots}
+              id="assistant.close"
+              group="assistant.header.trailing"
+              order={1}
+              label={pageContext.type === 'support' ? 'Close support' : 'Close assistant'}
+              symbol="xmark"
+              hidden={!hasComposer}
+              onPress={() => changeOpen(false)}
             >
-              <X className="size-4" />
-            </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => changeOpen(false)}
+                aria-label="Close assistant"
+                className="text-muted-foreground"
+              >
+                <X className="size-4" />
+              </Button>
+            </NativeSlot>
           </div>
         </div>
       </div>
@@ -555,7 +631,8 @@ export function AssistantDock({
             <AssistantPanel
               assistant={assistant}
               onBack={onBack}
-              composer={open ? <AssistantPill assistant={assistant} /> : undefined}
+              nativeSlots
+              composer={open ? <AssistantPill assistant={assistant} nativeSlots /> : undefined}
             />
           </div>
         </div>

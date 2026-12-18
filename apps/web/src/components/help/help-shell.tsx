@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { NativeSlot } from '@/components/native/native-slot'
 
 export function HelpShell({
   title,
@@ -35,15 +36,19 @@ export function HelpShell({
       <div className="flex-1 overflow-y-auto">
         <header className="sticky top-0 z-10 border-b bg-background pt-[env(safe-area-inset-top)]">
           <div className={`mx-auto flex ${widthClass} items-center px-4 py-3`}>
-            <Button variant="ghost" size="icon" onClick={handleBack} aria-label={backLabel}>
-              <ArrowLeft className="size-4" />
-            </Button>
+            <NativeSlot id="help.back" group="help.header.leading" label={backLabel} symbol="chevron.left" onPress={handleBack}>
+              <Button variant="ghost" size="icon" onClick={handleBack} aria-label={backLabel}>
+                <ArrowLeft className="size-4" />
+              </Button>
+            </NativeSlot>
             <h1 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-medium text-foreground">{title}</h1>
-            <Button variant="ghost" size="icon" asChild>
-              <Link to="/" aria-label="Close help center">
-                <X className="size-4" />
-              </Link>
-            </Button>
+            <NativeSlot id="help.close" group="help.header.trailing" label="Close help center" symbol="xmark" onPress={() => navigate('/')}>
+              <Button variant="ghost" size="icon" asChild>
+                <Link to="/" aria-label="Close help center">
+                  <X className="size-4" />
+                </Link>
+              </Button>
+            </NativeSlot>
           </div>
         </header>
         <div className={`mx-auto ${widthClass} px-4 pt-8 ${footer ? 'pb-8' : 'pb-32 md:pb-16'}`}>{children}</div>

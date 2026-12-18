@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react"
 import { Check, Search } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
   ResponsiveDialog,
@@ -13,6 +12,7 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
+  ResponsiveDialogSecondary,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog"
 import { cn } from "@/lib/utils"
@@ -303,9 +303,12 @@ export function ActivityFilterDialog(props: ActivityFilterDialogProps) {
         </ResponsiveDialogBody>
 
         <ResponsiveDialogFooter>
-          <Button type="button" variant="ghost" disabled={activeCount === 0} onClick={() => setDraft(EMPTY_FILTERS)}>
-            Clear
-          </Button>
+          <ResponsiveDialogSecondary
+            label="Clear"
+            symbol="arrow.counterclockwise"
+            disabled={activeCount === 0}
+            onClick={() => setDraft(EMPTY_FILTERS)}
+          />
           <ResponsiveDialogConfirm
             label="Apply"
             onClick={() => {

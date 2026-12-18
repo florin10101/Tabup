@@ -4,7 +4,6 @@ import * as React from 'react'
 import { format } from 'date-fns'
 import type { DateRange, Matcher } from 'react-day-picker'
 
-import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import {
   ResponsiveDialog,
@@ -14,6 +13,7 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
+  ResponsiveDialogSecondary,
   ResponsiveDialogTitle,
 } from '@/components/ui/responsive-dialog'
 
@@ -72,11 +72,7 @@ function PickerShell({ open, onOpenChange, title, summary, canApply, onApply, on
         </ResponsiveDialogHeader>
         <ResponsiveDialogBody>{children}</ResponsiveDialogBody>
         <ResponsiveDialogFooter>
-          {onClear && (
-            <Button type="button" variant="ghost" onClick={onClear}>
-              Clear
-            </Button>
-          )}
+          {onClear && <ResponsiveDialogSecondary label="Clear" symbol="arrow.counterclockwise" onClick={onClear} />}
           <ResponsiveDialogConfirm label="Apply" onClick={onApply} disabled={!canApply} />
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

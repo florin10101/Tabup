@@ -4,9 +4,10 @@ import * as React from 'react'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useKeyboardOpen } from '@/hooks/use-keyboard-open'
 import { cn, titleCaseChildren } from '@/lib/utils'
-import { Check, ChevronLeft, X } from 'lucide-react'
+import { Check, ChevronLeft, Trash2, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { NativeSlot } from '@/components/native/native-slot'
 import { Spinner } from '@/components/ui/spinner'
 import {
   Dialog,
@@ -53,7 +54,10 @@ import {
  *   </ResponsiveDialog>
  */
 
-const ResponsiveDialogContext = React.createContext<{ isDesktop: boolean }>({ isDesktop: true })
+const ResponsiveDialogContext = React.createContext<{
+  isDesktop: boolean
+  close: () => void
+}>({ isDesktop: true, close: () => {} })
 
 function useResponsiveDialog() {
   return React.useContext(ResponsiveDialogContext)
@@ -111,8 +115,13 @@ function ResponsiveDialog({ children, open, onOpenChange }: ResponsiveDialogProp
 
   useModalThemeColor(!isDesktop && !!open)
 
+  const contextValue = React.useMemo(
+    () => ({ isDesktop, close: () => onOpenChange?.(false) }),
+    [isDesktop, onOpenChange],
+  )
+
   return (
-    <ResponsiveDialogContext.Provider value={{ isDesktop }}>
+    <ResponsiveDialogContext.Provider value={contextValue}>
       {isDesktop ? (
         <Dialog open={open} onOpenChange={onOpenChange}>
           {children}
@@ -198,6 +207,8 @@ interface ResponsiveDialogHeaderProps {
   showClose?: boolean
   /** Keeps the divider under the header visible even when the body is not scrolled. */
   divided?: boolean
+  /** A trailing action (e.g. `ResponsiveDialogHeaderAction`) shown to the left of the close button. */
+  action?: React.ReactNode
 }
 
 function ResponsiveDialogHeader({
@@ -206,10 +217,12 @@ function ResponsiveDialogHeader({
   backDisabled,
   showClose = true,
   divided = false,
+  action,
 }: ResponsiveDialogHeaderProps) {
-  const { isDesktop } = useResponsiveDialog()
+  const { isDesktop, close } = useResponsiveDialog()
   const { edges } = React.useContext(ScrollEdgesContext)
   const Close = isDesktop ? DialogClose : DrawerClose
+  const slotId = React.useId()
 
   return (
     <div
@@ -220,17 +233,26 @@ function ResponsiveDialogHeader({
       )}
     >
       {onBack && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-8 shrink-0"
-          onClick={onBack}
+        <NativeSlot
+          id={`modal.back${slotId}`}
+          group="modal.header.leading"
+          label="Back"
+          symbol="chevron.left"
           disabled={backDisabled}
-          aria-label="Back"
+          onPress={onBack}
         >
-          <ChevronLeft className="size-4" />
-        </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-8 shrink-0"
+            onClick={onBack}
+            disabled={backDisabled}
+            aria-label="Back"
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+        </NativeSlot>
       )}
       <div
         className={cn(
@@ -241,13 +263,23 @@ function ResponsiveDialogHeader({
       >
         {children}
       </div>
+      {action}
       {showClose && (
-        <Close asChild>
-          <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0">
-            <X className="size-4" />
-            <span className="sr-only">Close</span>
-          </Button>
-        </Close>
+        <NativeSlot
+          id={`modal.close${slotId}`}
+          group="modal.header.trailing"
+          order={1}
+          label="Close"
+          symbol="xmark"
+          onPress={close}
+        >
+          <Close asChild>
+            <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0">
+              <X className="size-4" />
+              <span className="sr-only">Close</span>
+            </Button>
+          </Close>
+        </NativeSlot>
       )}
     </div>
   )
@@ -361,18 +393,145 @@ interface ResponsiveDialogConfirmProps {
 
 /** The green check button every form dialog uses to save, pinned to the right of the footer. */
 function ResponsiveDialogConfirm({ label, onClick, loading = false, disabled = false }: ResponsiveDialogConfirmProps) {
+  const slotId = React.useId()
+
   return (
-    <Button
-      type="button"
-      size="icon"
-      onClick={onClick}
+    <NativeSlot
+      id={`modal.confirm${slotId}`}
+      group="modal.footer.trailing"
+      order={1}
+      label={label}
+      symbol="checkmark"
+      prominent
       disabled={disabled || loading}
-      aria-label={label}
-      title={label}
-      className="ml-auto bg-success-solid text-success-foreground hover:bg-success-solid-hover"
+      onPress={onClick}
     >
-      {loading ? <Spinner className="size-4" /> : <Check className="size-4" />}
-    </Button>
+      <Button
+        type="button"
+        size="icon"
+        onClick={onClick}
+        disabled={disabled || loading}
+        aria-label={label}
+        title={label}
+        className="ml-auto bg-success-solid text-success-foreground hover:bg-success-solid-hover"
+      >
+        {loading ? <Spinner className="size-4" /> : <Check className="size-4" />}
+      </Button>
+    </NativeSlot>
+  )
+}
+
+interface ResponsiveDialogSecondaryProps {
+  /** Accessible name, e.g. "Cancel" or "Clear". */
+  label: string
+  /** SF Symbol for the native control. */
+  symbol?: string
+  onClick: () => void
+  disabled?: boolean
+  children?: React.ReactNode
+}
+
+/** A footer text button (Cancel, Clear) that can be drawn as a native liquid glass control. */
+function ResponsiveDialogSecondary({
+  label,
+  symbol = 'xmark',
+  onClick,
+  disabled = false,
+  children,
+}: ResponsiveDialogSecondaryProps) {
+  const slotId = React.useId()
+
+  return (
+    <NativeSlot
+      id={`modal.secondary${slotId}`}
+      group="modal.footer.leading"
+      order={0}
+      label={label}
+      symbol={symbol}
+      disabled={disabled}
+      onPress={onClick}
+    >
+      <Button type="button" variant="ghost" onClick={onClick} disabled={disabled} className="text-muted-foreground">
+        {children ?? label}
+      </Button>
+    </NativeSlot>
+  )
+}
+
+interface ResponsiveDialogHeaderActionProps {
+  /** Accessible name, e.g. "Clear". */
+  label: string
+  /** SF Symbol for the native control. */
+  symbol?: string
+  onClick: () => void
+  disabled?: boolean
+}
+
+/** A text button (e.g. Clear) in the header's right side that can be drawn as a native liquid glass control. */
+function ResponsiveDialogHeaderAction({
+  label,
+  symbol = 'arrow.counterclockwise',
+  onClick,
+  disabled = false,
+}: ResponsiveDialogHeaderActionProps) {
+  const slotId = React.useId()
+
+  return (
+    <NativeSlot
+      id={`modal.headerAction${slotId}`}
+      group="modal.header.trailing"
+      order={0}
+      label={label}
+      symbol={symbol}
+      disabled={disabled}
+      onPress={onClick}
+    >
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={onClick}
+        disabled={disabled}
+        className="h-8 shrink-0 px-3 text-muted-foreground"
+      >
+        {label}
+      </Button>
+    </NativeSlot>
+  )
+}
+
+interface ResponsiveDialogDestructiveProps {
+  /** Accessible name, e.g. "Delete email". */
+  label: string
+  onClick: () => void
+  disabled?: boolean
+}
+
+/** The trash icon button a dialog footer uses to delete the item being edited, pinned to the left. */
+function ResponsiveDialogDestructive({ label, onClick, disabled = false }: ResponsiveDialogDestructiveProps) {
+  const slotId = React.useId()
+
+  return (
+    <NativeSlot
+      id={`modal.destructive${slotId}`}
+      group="modal.footer.leading"
+      order={0}
+      label={label}
+      symbol="trash"
+      disabled={disabled}
+      onPress={onClick}
+    >
+      <Button
+        type="button"
+        variant="trash"
+        size="icon"
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={label}
+        title={label}
+      >
+        <Trash2 className="size-4" />
+      </Button>
+    </NativeSlot>
   )
 }
 
@@ -386,4 +545,7 @@ export {
   ResponsiveDialogTitle,
   ResponsiveDialogDescription,
   ResponsiveDialogConfirm,
+  ResponsiveDialogSecondary,
+  ResponsiveDialogHeaderAction,
+  ResponsiveDialogDestructive,
 }
