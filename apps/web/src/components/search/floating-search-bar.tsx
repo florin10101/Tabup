@@ -70,11 +70,10 @@ export function FloatingSearchBar({
     if (!open) return
     const handlePointerDown = (e: PointerEvent) => {
       const target = e.target as Node
-      // Once something is typed, outside taps behave like normal clicks.
-      if (hasQueryRef.current) {
-        if (containerRef.current && !containerRef.current.contains(target)) onClose()
-        return
-      }
+      // Once something is typed, outside taps behave like normal clicks so a
+      // search result can be opened. Closing here would clear the query and
+      // reshuffle the list before the click lands.
+      if (hasQueryRef.current) return
       if (containerRef.current && !containerRef.current.contains(target)) {
         suppressNextClickRef.current = true
         e.preventDefault()

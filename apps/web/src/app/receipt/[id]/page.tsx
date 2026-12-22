@@ -1467,16 +1467,16 @@ export function ReceiptDetail({
                     <button
                       onClick={() => mobileFileInputRef.current?.click()}
                       disabled={isUploadingImage}
-                      className="flex w-full items-center gap-3 rounded-xl border border-dashed border-border bg-card p-2 transition-colors hover:bg-muted/30"
+                      className={`${RECEIPT_CARD_CLASSES} w-full border-dashed text-left transition-colors hover:bg-muted/30`}
                     >
-                      <div className="inline-flex size-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-muted/20 text-muted-foreground">
+                      <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
                         {isUploadingImage ? (
                           <Loader2 className="size-5 animate-spin" />
                         ) : (
                           <Upload className="size-5" />
                         )}
                       </div>
-                      <p className="text-sm font-medium text-muted-foreground">
+                      <p className="min-w-0 flex-1 truncate font-medium text-muted-foreground">
                         {isUploadingImage ? "Uploading..." : "Add Expense"}
                       </p>
                     </button>

@@ -1895,10 +1895,10 @@ function ReceiptParserPageContent() {
         <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-row">
           {/* Activity column - flex-1 so it shrinks/grows with the viewport */}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-2xl bg-background pt-2">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background">
               {/* Sticky header for tabs and range / signal filters */}
               <div className={`shrink-0 bg-background transition-all duration-200 ${desktopActivityScrolled ? 'border-b border-border' : ''}`}>
-                <div className="flex flex-col gap-3 px-4 py-2.5 pb-3">
+                <div className="flex flex-col gap-3 px-4 pb-3 pt-3">
                   <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <ActivityTabs value={activityView} onChange={setActivityView} />
                     {activityView === "activity" ? (
@@ -2036,10 +2036,10 @@ function ReceiptParserPageContent() {
 
       {/* Mobile: Activity list - always visible, full-height below the header.
           top + bottom (no fixed height) so the scrollbar isn’t clipped by 100vh. */}
-      <div className="fixed bottom-0 left-0 right-0 top-[calc(72px+env(safe-area-inset-top))] z-30 flex min-h-0 flex-col overflow-hidden rounded-t-2xl bg-background md:hidden">
+      <div className="fixed bottom-0 left-0 right-0 top-[calc(68px+env(safe-area-inset-top))] z-30 flex min-h-0 flex-col overflow-hidden rounded-t-2xl bg-background md:hidden">
         {/* Sticky header */}
         <div className={`shrink-0 bg-background transition-all duration-200 ${mobileHistoryScrolled ? 'border-b border-border' : ''}`}>
-          <div className="flex flex-col gap-3 px-4 pt-1 pb-4">
+          <div className="flex flex-col gap-3 px-4 pt-0 pb-3">
             <div className="flex flex-col gap-3">
               <ActivityTabs value={activityView} onChange={setActivityView} />
               {activityView === "activity" ? (
