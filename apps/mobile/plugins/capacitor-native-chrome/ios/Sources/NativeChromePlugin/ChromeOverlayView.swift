@@ -13,6 +13,7 @@ final class ChromeOverlayView: UIView {
 
     private var controls: [String: SlotControl] = [:]
     private var pills: [String: PillView] = [:]
+    private var segments: [String: SegmentGroupView] = [:]
     private var stacks: [Region: UIStackView] = [:]
     private var belowHeaderTop: NSLayoutConstraint?
     private var signature = ""
@@ -78,6 +79,9 @@ final class ChromeOverlayView: UIView {
             signature = nextSignature
             rebuild(plans)
         }
+        for plan in plans where plan.style == .segment {
+            segments[plan.name]?.apply(plan.members)
+        }
     }
 
     private func makeControl(_ slot: SlotDescriptor) -> SlotControl {
@@ -99,6 +103,7 @@ final class ChromeOverlayView: UIView {
         }
         let liveGroups = Set(plans.map(\.name))
         pills = pills.filter { liveGroups.contains($0.key) }
+        segments = segments.filter { liveGroups.contains($0.key) }
 
         for plan in plans {
             guard let stack = stacks[plan.region] else { continue }
@@ -106,12 +111,18 @@ final class ChromeOverlayView: UIView {
             switch plan.style {
             case .standalone:
                 views.forEach { stack.addArrangedSubview($0) }
-            case .pill, .segment:
+            case .pill:
                 let pill = pills[plan.name] ?? PillView()
                 pills[plan.name] = pill
                 let stretches = plan.members.contains { $0.isInput } || plan.region == .belowHeader
                 pill.setMembers(views, stretches: stretches)
                 stack.addArrangedSubview(pill)
+            case .segment:
+                let segment = segments[plan.name] ?? SegmentGroupView()
+                segments[plan.name] = segment
+                segment.onSelect = { [weak self] id in self?.onAction?(id) }
+                segment.apply(plan.members)
+                stack.addArrangedSubview(segment)
             }
         }
 

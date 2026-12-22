@@ -70,6 +70,8 @@ final class SlotControl: NSObject, UITextFieldDelegate {
         case .pill:
             config = d.prominent ? .filled() : .plain()
         case .segment:
+            // home.tabs is drawn by SegmentGroupView. Keep a plain fallback
+            // if a segment slot is ever placed outside that control.
             config = .plain()
             if d.selected == true {
                 config.background.backgroundColor = UIColor.label.withAlphaComponent(0.12)
