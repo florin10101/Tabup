@@ -38,6 +38,7 @@ type SegmentedControlProps<T extends string> = {
   // mobile, shrink-to-fit from md up).
   fullWidth?: boolean
   // Publishes each option as a native slot in this group (ids `${slotGroup}.${value}`).
+  // Only the home Activity/Signals switcher uses this.
   slotGroup?: string
   className?: string
   itemClassName?: string

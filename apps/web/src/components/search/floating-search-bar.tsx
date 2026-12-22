@@ -1,7 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react"
 import { Loader2, Search, Sparkles, X } from "lucide-react"
-import { NativeSlot } from "@/components/native/native-slot"
-
 /**
  * Floating search input, centered along the bottom edge - paired with the
  * assistant/add/camera launcher FABs (opened via the search icon there).
@@ -102,19 +100,6 @@ export function FloatingSearchBar({
           pointerEvents: open ? "auto" : "none",
         }}
       >
-        <NativeSlot
-          id="search.input"
-          group="search.bar"
-          order={0}
-          kind="input"
-          label="Search"
-          symbol="magnifyingglass"
-          placeholder={placeholder}
-          value={query}
-          enabled={open}
-          onPress={() => {}}
-          onInput={onQueryChange}
-        >
         <div className="flex h-[52px] min-w-0 flex-1 items-center gap-3 rounded-full border border-border bg-background pl-5 pr-1.5 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 md:h-11 md:pl-4 md:pr-1.5">
           <Search className="size-5 shrink-0 text-muted-foreground md:size-4" />
           <input
@@ -129,16 +114,6 @@ export function FloatingSearchBar({
             className="min-w-0 flex-1 bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none md:text-sm"
           />
           {query.trim() && onDeepSearch ? (
-            <NativeSlot
-              id="search.deep"
-              group="search.bar"
-              order={1}
-              label="Deep Search"
-              symbol="sparkles"
-              disabled={isSearching || deepSearchActive}
-              enabled={open}
-              onPress={onDeepSearch}
-            >
             <button
               type="button"
               onClick={onDeepSearch}
@@ -154,7 +129,6 @@ export function FloatingSearchBar({
               )}
               <span className="hidden sm:inline">{isSearching ? "Searching..." : "Deep Search"}</span>
             </button>
-            </NativeSlot>
           ) : query.trim() && onAskAi ? (
             <button
               type="button"
@@ -168,25 +142,14 @@ export function FloatingSearchBar({
             <span className="h-10 shrink-0 md:h-8" aria-hidden="true" />
           )}
         </div>
-        </NativeSlot>
-        <NativeSlot
-          id="search.close"
-          group="search.bar"
-          order={2}
-          label="Close search"
-          symbol="xmark"
-          enabled={open}
-          onPress={onClose}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close search"
+          className="flex size-[52px] shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground transition-transform hover:bg-muted active:scale-95 md:size-11"
         >
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close search"
-            className="flex size-[52px] shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground transition-transform hover:bg-muted active:scale-95 md:size-11"
-          >
-            <X className="size-6 md:size-5" />
-          </button>
-        </NativeSlot>
+          <X className="size-6 md:size-5" />
+        </button>
       </div>
     </div>
   )

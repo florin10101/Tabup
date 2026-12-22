@@ -5,7 +5,6 @@ import { toast } from "sonner"
 import type { DateRange } from "react-day-picker"
 import { ArrowLeft, Bell, Sparkles, Pencil, Plus, Trash2, X, CalendarRange } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { NativeSlot } from "@/components/native/native-slot"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { DateRangePickerDialog } from "@/components/ui/date-picker-dialog"
@@ -313,19 +312,15 @@ export default function SignalDetailPage() {
     <main className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background">
       <header className={`z-10 shrink-0 border-b bg-background pt-[env(safe-area-inset-top)] transition-colors duration-150 ${scrollEdges.top ? 'border-border' : 'border-transparent'}`}>
           <div className="mx-auto flex max-w-3xl items-center px-4 py-3">
-            <NativeSlot id="signal.back" group="signal.header.leading" label="Back" symbol="chevron.left" onPress={() => navigate("/?tab=signals")}>
-              <Button variant="ghost" size="icon" onClick={() => navigate("/?tab=signals")} aria-label="Back">
-                <ArrowLeft className="size-4" />
-              </Button>
-            </NativeSlot>
+            <Button variant="ghost" size="icon" onClick={() => navigate("/?tab=signals")} aria-label="Back">
+              <ArrowLeft className="size-4" />
+            </Button>
             <h1 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-medium text-foreground">
               {monitor.name}
             </h1>
-            <NativeSlot id="signal.close" group="signal.header.trailing" label="Close" symbol="xmark" onPress={() => navigate("/?tab=signals")}>
-              <Button variant="ghost" size="icon" onClick={() => navigate("/?tab=signals")} aria-label="Close">
-                <X className="size-4" />
-              </Button>
-            </NativeSlot>
+            <Button variant="ghost" size="icon" onClick={() => navigate("/?tab=signals")} aria-label="Close">
+              <X className="size-4" />
+            </Button>
           </div>
         </header>
 
@@ -372,7 +367,6 @@ export default function SignalDetailPage() {
                 <SegmentedControl
                   aria-label="Time span"
                   fullWidth
-                  slotGroup="signal.span"
                   itemClassName="px-0"
                   options={spanOptions.map((option) => ({
                     value: option.id,
@@ -381,29 +375,18 @@ export default function SignalDetailPage() {
                   value={isCustomActive ? "custom" : effectiveSpanId}
                   onChange={setSpanId}
                 >
-                  <NativeSlot
-                    id="signal.span.custom"
-                    group="signal.span"
-                    order={spanOptions.length}
-                    label="Custom date range"
-                    symbol="calendar"
-                    selected={isCustomActive}
-                    outline={false}
-                    onPress={() => setIsCustomPickerOpen(true)}
+                  <button
+                    type="button"
+                    aria-label="Custom date range"
+                    aria-pressed={isCustomActive}
+                    onClick={() => setIsCustomPickerOpen(true)}
+                    className={segmentedItemClassName(
+                      isCustomActive,
+                      "flex min-w-0 flex-1 items-center justify-center px-0",
+                    )}
                   >
-                    <button
-                      type="button"
-                      aria-label="Custom date range"
-                      aria-pressed={isCustomActive}
-                      onClick={() => setIsCustomPickerOpen(true)}
-                      className={segmentedItemClassName(
-                        isCustomActive,
-                        "flex min-w-0 flex-1 items-center justify-center px-0",
-                      )}
-                    >
-                      <CalendarRange className="size-4" />
-                    </button>
-                  </NativeSlot>
+                    <CalendarRange className="size-4" />
+                  </button>
                   <DateRangePickerDialog
                     open={isCustomPickerOpen}
                     onOpenChange={setIsCustomPickerOpen}
@@ -510,67 +493,37 @@ export default function SignalDetailPage() {
       {/* Footer - real flex child, so it's confined to this column even when the assistant rail is open */}
       <div ref={footerRef} className={`shrink-0 border-t bg-background transition-colors duration-150 ${scrollEdges.bottom ? 'border-border' : 'border-transparent'}`}>
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 pb-[calc(0.75rem+var(--safe-bottom))] pt-3 md:pb-3">
-          <NativeSlot
-            id="signal.delete"
-            group="signal.footer.leading"
-            label="Delete signal"
-            symbol="trash"
+          <Button
+            variant="trash"
+            size="icon"
+            onClick={() => setShowDeleteDialog(true)}
             disabled={isBusy}
-            onPress={() => setShowDeleteDialog(true)}
+            title="Delete signal"
           >
-            <Button
-              variant="trash"
-              size="icon"
-              onClick={() => setShowDeleteDialog(true)}
-              disabled={isBusy}
-              title="Delete signal"
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          </NativeSlot>
+            <Trash2 className="size-4" />
+          </Button>
           <div className="flex items-center gap-2">
-            <NativeSlot
-              id="signal.askAI"
-              group="signal.footer.trailing"
-              order={0}
-              label="Ask AI"
-              symbol="sparkles"
+            <Button
+              variant="ghost"
+              className="gap-1.5 bg-muted/50"
+              onClick={openAssistant}
               disabled={isBusy}
-              onPress={openAssistant}
+              title="Ask the assistant"
             >
-              <Button
-                variant="ghost"
-                className="gap-1.5 bg-muted/50"
-                onClick={openAssistant}
-                disabled={isBusy}
-                title="Ask the assistant"
-              >
-                <Sparkles className="size-4" />
-                Ask AI
-              </Button>
-            </NativeSlot>
-            <NativeSlot
-              id="signal.edit"
-              group="signal.footer.trailing"
-              order={1}
-              label="Edit signal"
-              symbol="pencil"
-              prominent
+              <Sparkles className="size-4" />
+              Ask AI
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="bg-muted/50"
+              onClick={() => openEditor(false)}
               disabled={isBusy}
-              onPress={() => openEditor(false)}
+              title="Edit signal"
             >
-              <Button
-                variant="ghost"
-                size="icon"
-                className="bg-muted/50"
-                onClick={() => openEditor(false)}
-                disabled={isBusy}
-                title="Edit signal"
-              >
-                <Pencil className="size-4" />
-                <span className="sr-only">Edit signal</span>
-              </Button>
-            </NativeSlot>
+              <Pencil className="size-4" />
+              <span className="sr-only">Edit signal</span>
+            </Button>
           </div>
         </div>
       </div>

@@ -1,7 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { NativeSlot } from '@/components/native/native-slot'
 import { useReportFooterInset } from '@/lib/assistant/assistant-provider'
 import { useScrollEdges } from '@/hooks/use-scroll-edges'
 
@@ -48,19 +47,15 @@ export function HelpShell({
         className={`z-10 shrink-0 border-b bg-background pt-[env(safe-area-inset-top)] transition-colors duration-150 ${scrollEdges.top ? 'border-border' : 'border-transparent'}`}
       >
         <div className={`mx-auto flex ${widthClass} items-center px-4 py-3`}>
-          <NativeSlot id="help.back" group="help.header.leading" label={backLabel} symbol="chevron.left" onPress={handleBack}>
-            <Button variant="ghost" size="icon" onClick={handleBack} aria-label={backLabel}>
-              <ArrowLeft className="size-4" />
-            </Button>
-          </NativeSlot>
+          <Button variant="ghost" size="icon" onClick={handleBack} aria-label={backLabel}>
+            <ArrowLeft className="size-4" />
+          </Button>
           <h1 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-medium text-foreground">{title}</h1>
-          <NativeSlot id="help.close" group="help.header.trailing" label="Close help center" symbol="xmark" onPress={() => navigate('/')}>
-            <Button variant="ghost" size="icon" asChild>
-              <Link to="/" aria-label="Close help center">
-                <X className="size-4" />
-              </Link>
-            </Button>
-          </NativeSlot>
+          <Button variant="ghost" size="icon" asChild>
+            <Link to="/" aria-label="Close help center">
+              <X className="size-4" />
+            </Link>
+          </Button>
         </div>
       </header>
       <div ref={scrollEdges.ref} onScroll={scrollEdges.onScroll} className="flex-1 overflow-y-auto overscroll-contain">

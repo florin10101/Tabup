@@ -7,7 +7,6 @@ import { ReceiptThumbnail, receiptThumbnailKind, RECEIPT_CARD_CLASSES } from "@/
 import { PagePager } from "@/components/page-pager"
 import { DatePickerDialog } from "@/components/ui/date-picker-dialog"
 import { Button } from "@/components/ui/button"
-import { NativeSlot, NativeSlotGroup } from "@/components/native/native-slot"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -1048,17 +1047,15 @@ export function ReceiptDetail({
         >
           <div className="relative flex min-h-0 flex-1 flex-col">
             <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-end gap-1 px-4 py-3">
-              <NativeSlot id="receipt.viewer.map.close" group="receipt.viewer.header.trailing" label="Close" symbol="xmark" onPress={() => setIsImageFullscreen(false)}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="pointer-events-auto rounded-full bg-background/70 backdrop-blur-sm"
-                  onClick={() => setIsImageFullscreen(false)}
-                  aria-label="Close fullscreen"
-                >
-                  <X className="size-4" />
-                </Button>
-              </NativeSlot>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="pointer-events-auto rounded-full bg-background/70 backdrop-blur-sm"
+                onClick={() => setIsImageFullscreen(false)}
+                aria-label="Close fullscreen"
+              >
+                <X className="size-4" />
+              </Button>
             </div>
             <div className="relative isolate mx-4 mb-8 mt-14 min-h-0 flex-1 overflow-hidden rounded-lg border border-border">
               <MileageMap
@@ -1087,31 +1084,27 @@ export function ReceiptDetail({
           {/* Header with download (left) and close (right) buttons */}
           <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-1 px-4 py-3">
             {hasDownloadableFile && (
-              <NativeSlot id="receipt.viewer.download" group="receipt.viewer.header.leading" label="Download" symbol="arrow.down.circle" disabled={isDownloading} onPress={handleDownload}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="pointer-events-auto rounded-full bg-background/70 backdrop-blur-sm"
-                  onClick={handleDownload}
-                  disabled={isDownloading}
-                  title="Download"
-                  aria-label="Download expense"
-                >
-                  {isDownloading ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-                </Button>
-              </NativeSlot>
-            )}
-            <NativeSlot id="receipt.viewer.close" group="receipt.viewer.header.trailing" label="Close" symbol="xmark" onPress={() => setIsImageFullscreen(false)}>
               <Button
                 variant="ghost"
                 size="icon"
-                className="pointer-events-auto ml-auto rounded-full bg-background/70 backdrop-blur-sm"
-                onClick={() => setIsImageFullscreen(false)}
-                aria-label="Close fullscreen"
+                className="pointer-events-auto rounded-full bg-background/70 backdrop-blur-sm"
+                onClick={handleDownload}
+                disabled={isDownloading}
+                title="Download"
+                aria-label="Download expense"
               >
-                <X className="size-4" />
+                {isDownloading ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
               </Button>
-            </NativeSlot>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="pointer-events-auto ml-auto rounded-full bg-background/70 backdrop-blur-sm"
+              onClick={() => setIsImageFullscreen(false)}
+              aria-label="Close fullscreen"
+            >
+              <X className="size-4" />
+            </Button>
           </div>
 
           {isHtmlEmailReceipt(receipt) ? (
@@ -1124,7 +1117,6 @@ export function ReceiptDetail({
               className="mt-14 flex-1"
               fullHeight
               showControls
-              slotGroup="viewer.controls"
             />
           ) : (
             <>
@@ -1155,49 +1147,43 @@ export function ReceiptDetail({
               </div>
 
               {/* Bottom zoom controls */}
-              <NativeSlotGroup id="viewer.controls" group="viewer.controls" className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-sm px-1.5 py-1.5">
-                <PagePager page={pageIndex} count={pagePathnames.length} onChange={handlePageChange} slotGroup="viewer.controls" />
-                <NativeSlot id="viewer.controls.zoomOut" group="viewer.controls" order={2} label="Zoom out" symbol="minus.magnifyingglass" disabled={zoomScale <= 1} outline={false} onPress={handleZoomOut}>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 text-white hover:bg-white/20 hover:text-white"
-                    onClick={handleZoomOut}
-                    disabled={zoomScale <= 1}
-                    aria-label="Zoom out"
-                  >
-                    <ZoomOut className="size-3.5" />
-                  </Button>
-                </NativeSlot>
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-full bg-black/70 backdrop-blur-sm px-1.5 py-1.5">
+                <PagePager page={pageIndex} count={pagePathnames.length} onChange={handlePageChange} />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 text-white hover:bg-white/20 hover:text-white"
+                  onClick={handleZoomOut}
+                  disabled={zoomScale <= 1}
+                  aria-label="Zoom out"
+                >
+                  <ZoomOut className="size-3.5" />
+                </Button>
                 <span className="min-w-[2.5rem] text-center text-xs font-medium text-white">
                   {Math.round(zoomScale * 100)}%
                 </span>
-                <NativeSlot id="viewer.controls.zoomIn" group="viewer.controls" order={3} label="Zoom in" symbol="plus.magnifyingglass" disabled={zoomScale >= 5} outline={false} onPress={handleZoomIn}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 text-white hover:bg-white/20 hover:text-white"
+                  onClick={handleZoomIn}
+                  disabled={zoomScale >= 5}
+                  aria-label="Zoom in"
+                >
+                  <ZoomIn className="size-3.5" />
+                </Button>
+                {zoomScale > 1 && (
                   <Button
                     variant="ghost"
                     size="icon"
                     className="size-7 text-white hover:bg-white/20 hover:text-white"
-                    onClick={handleZoomIn}
-                    disabled={zoomScale >= 5}
-                    aria-label="Zoom in"
+                    onClick={handleResetZoom}
+                    aria-label="Reset zoom"
                   >
-                    <ZoomIn className="size-3.5" />
+                    <RotateCcw className="size-3.5" />
                   </Button>
-                </NativeSlot>
-                {zoomScale > 1 && (
-                  <NativeSlot id="viewer.controls.zoomReset" group="viewer.controls" order={4} label="Reset zoom" symbol="arrow.counterclockwise" outline={false} onPress={handleResetZoom}>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="size-7 text-white hover:bg-white/20 hover:text-white"
-                      onClick={handleResetZoom}
-                      aria-label="Reset zoom"
-                    >
-                      <RotateCcw className="size-3.5" />
-                    </Button>
-                  </NativeSlot>
                 )}
-              </NativeSlotGroup>
+              </div>
             </>
           )}
           </div>
@@ -1209,42 +1195,24 @@ export function ReceiptDetail({
             {embedded ? (
               <span className="px-2 text-sm font-medium text-foreground">Expense</span>
             ) : (
-              <NativeSlot
-                enabled={!isImageFullscreen}
-                id="receipt.back"
-                group="receipt.header.leading"
-                label="Back"
-                symbol="chevron.left"
-                onPress={() => (fromDuplicate ? navigate(`/?duplicate=${duplicateId}`) : exit())}
-              >
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => (fromDuplicate ? navigate(`/?duplicate=${duplicateId}`) : exit())}
-                  aria-label="Back"
-                >
-                  <ArrowLeft className="size-4" />
-                </Button>
-              </NativeSlot>
-            )}
-            <NativeSlot
-              enabled={!embedded && !isImageFullscreen}
-              id="receipt.close"
-              group="receipt.header.trailing"
-              label="Close"
-              symbol="xmark"
-              onPress={() => (fromDuplicate ? navigate(`/?duplicate=${duplicateId}`) : exit())}
-            >
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => (fromDuplicate ? navigate(`/?duplicate=${duplicateId}`) : exit())}
-                title="Close"
-                aria-label="Close"
+                aria-label="Back"
               >
-                <X className="size-4" />
+                <ArrowLeft className="size-4" />
               </Button>
-            </NativeSlot>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => (fromDuplicate ? navigate(`/?duplicate=${duplicateId}`) : exit())}
+              title="Close"
+              aria-label="Close"
+            >
+              <X className="size-4" />
+            </Button>
           </div>
         </header>
 
@@ -1835,67 +1803,36 @@ export function ReceiptDetail({
       {/* Footer - real flex child, so it's confined to this column even when the assistant rail is open */}
       <div ref={embedded ? undefined : footerRef} className={`shrink-0 border-t bg-background transition-colors duration-150 ${scrollEdges.bottom ? 'border-border' : 'border-transparent'}`}>
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 pb-[calc(0.75rem+var(--safe-bottom))] pt-3 md:pb-3">
-          <NativeSlot
-            enabled={!embedded && !isImageFullscreen}
-            id="receipt.delete"
-            group="receipt.footer.leading"
-            label="Delete expense"
-            symbol="trash"
-            onPress={() => setShowDeleteDialog(true)}
+          <Button
+            variant="trash"
+            size="icon"
+            onClick={() => setShowDeleteDialog(true)}
+            title="Delete expense"
           >
-            <Button
-              variant="trash"
-              size="icon"
-              onClick={() => setShowDeleteDialog(true)}
-              title="Delete expense"
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          </NativeSlot>
+            <Trash2 className="size-4" />
+          </Button>
           <div className="flex items-center gap-3">
             {saveError ? (
               <span className="max-w-48 text-right text-xs text-destructive">{saveError}</span>
             ) : null}
-            <NativeSlot
-              enabled={!embedded && !isImageFullscreen}
-              id="receipt.askAI"
-              group="receipt.footer.trailing"
-              order={0}
-              label="Ask AI"
-              symbol="sparkles"
-              onPress={openAssistant}
+            <Button
+              variant="ghost"
+              className="gap-1.5 bg-muted/50"
+              onClick={openAssistant}
+              title="Ask the assistant"
             >
-              <Button
-                variant="ghost"
-                className="gap-1.5 bg-muted/50"
-                onClick={openAssistant}
-                title="Ask the assistant"
-              >
-                <Sparkles className="size-4" />
-                Ask AI
-              </Button>
-            </NativeSlot>
-            <NativeSlot
-              enabled={!embedded && !isImageFullscreen}
-              id="receipt.done"
-              group="receipt.footer.trailing"
-              order={1}
-              label="Done"
-              symbol="checkmark"
-              prominent
-              disabled={isSaving}
-              onPress={handleDone}
+              <Sparkles className="size-4" />
+              Ask AI
+            </Button>
+            <Button
+              size="icon"
+              onClick={handleDone}
+              aria-label="Done"
+              title={isSaving ? "Saving..." : "Done"}
+              className="bg-success-solid text-success-foreground hover:bg-success-solid-hover"
             >
-              <Button
-                size="icon"
-                onClick={handleDone}
-                aria-label="Done"
-                title={isSaving ? "Saving..." : "Done"}
-                className="bg-success-solid text-success-foreground hover:bg-success-solid-hover"
-              >
-                {isSaving ? <Spinner className="size-4" /> : <Check className="size-4" />}
-              </Button>
-            </NativeSlot>
+              {isSaving ? <Spinner className="size-4" /> : <Check className="size-4" />}
+            </Button>
           </div>
         </div>
       </div>

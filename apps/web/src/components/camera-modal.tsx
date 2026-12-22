@@ -2,8 +2,6 @@
 import { useEffect, useRef, useState, useCallback } from "react"
 import { X, Camera, Check, Zap, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { NativeSlot } from "@/components/native/native-slot"
-
 interface CameraModalProps {
   open: boolean
   onClose: () => void
@@ -167,17 +165,15 @@ export function CameraModal({ open, onClose, onAdd, inline = false }: CameraModa
         <span className="text-white text-sm font-medium">
           {captures.length > 0 ? `${captures.length} photo${captures.length !== 1 ? "s" : ""}` : ""}
         </span>
-        <NativeSlot id="camera.close" group="camera.header.trailing" label="Close camera" symbol="xmark" onPress={onClose}>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-white hover:bg-white/20 hover:text-white rounded-full"
-            onClick={onClose}
-            aria-label="Close camera"
-          >
-            <X className="size-5" />
-          </Button>
-        </NativeSlot>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-white hover:bg-white/20 hover:text-white rounded-full"
+          onClick={onClose}
+          aria-label="Close camera"
+        >
+          <X className="size-5" />
+        </Button>
       </div>
 
       {/* Viewfinder */}
@@ -230,68 +226,40 @@ export function CameraModal({ open, onClose, onAdd, inline = false }: CameraModa
         <div className="relative flex items-center justify-center">
           {/* Flash toggle button */}
           <div className="absolute left-0">
-            <NativeSlot
-              id="camera.flash"
-              group="camera.controls.leading"
-              label={`Flash ${flashEnabled ? "on" : "off"}`}
-              symbol={flashEnabled ? "bolt.fill" : "bolt.slash.fill"}
-              selected={flashEnabled}
-              onPress={() => setFlashEnabled((on) => !on)}
+            <button
+              className={`flex items-center justify-center rounded-full active:scale-95 transition-transform ${
+                flashEnabled ? "bg-yellow-400 text-black" : "bg-white/20 text-white"
+              }`}
+              style={{ width: "48px", height: "48px" }}
+              onClick={() => setFlashEnabled((on) => !on)}
+              aria-label={`Flash ${flashEnabled ? "on" : "off"}`}
             >
-              <button
-                className={`flex items-center justify-center rounded-full active:scale-95 transition-transform ${
-                  flashEnabled ? "bg-yellow-400 text-black" : "bg-white/20 text-white"
-                }`}
-                style={{ width: "48px", height: "48px" }}
-                onClick={() => setFlashEnabled((on) => !on)}
-                aria-label={`Flash ${flashEnabled ? "on" : "off"}`}
-              >
-                <Zap className="size-5" />
-              </button>
-            </NativeSlot>
+              <Zap className="size-5" />
+            </button>
           </div>
 
           {/* Shutter button (centered) */}
-          <NativeSlot
-            id="camera.shutter"
-            group="camera.controls.center"
-            label="Take photo"
-            symbol="circle.fill"
-            prominent
+          <button
+            className="flex items-center justify-center rounded-full border-4 border-white active:scale-95 transition-transform disabled:opacity-40"
+            style={{ width: "64px", height: "64px" }}
+            onClick={takePhoto}
             disabled={!cameraReady}
-            onPress={takePhoto}
+            aria-label="Take photo"
           >
-            <button
-              className="flex items-center justify-center rounded-full border-4 border-white active:scale-95 transition-transform disabled:opacity-40"
-              style={{ width: "64px", height: "64px" }}
-              onClick={takePhoto}
-              disabled={!cameraReady}
-              aria-label="Take photo"
-            >
-              <div className="rounded-full bg-white" style={{ width: "50px", height: "50px" }} />
-            </button>
-          </NativeSlot>
+            <div className="rounded-full bg-white" style={{ width: "50px", height: "50px" }} />
+          </button>
 
           {/* Add / done button (placeholder when no captures) */}
           <div className="absolute right-0">
             {captures.length > 0 ? (
-              <NativeSlot
-                id="camera.done"
-                group="camera.controls.trailing"
-                label={`Add ${captures.length} photo${captures.length !== 1 ? "s" : ""}`}
-                symbol="checkmark"
-                prominent
-                onPress={handleAdd}
+              <button
+                className="flex items-center justify-center rounded-full bg-white active:scale-95 transition-transform"
+                style={{ width: "48px", height: "48px" }}
+                onClick={handleAdd}
+                aria-label={`Add ${captures.length} photo${captures.length !== 1 ? "s" : ""}`}
               >
-                <button
-                  className="flex items-center justify-center rounded-full bg-white active:scale-95 transition-transform"
-                  style={{ width: "48px", height: "48px" }}
-                  onClick={handleAdd}
-                  aria-label={`Add ${captures.length} photo${captures.length !== 1 ? "s" : ""}`}
-                >
-                  <Check className="size-5 text-black" />
-                </button>
-              </NativeSlot>
+                <Check className="size-5 text-black" />
+              </button>
             ) : (
               <div className="w-14" />
             )}

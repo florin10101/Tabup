@@ -6,7 +6,6 @@ import { loginPathFor } from '@/lib/safe-return-path'
 import { updateEmail, updatePassword, validatePassword } from 'firebase/auth'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { Button } from '@/components/ui/button'
-import { NativeSlot } from '@/components/native/native-slot'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
@@ -2276,38 +2275,17 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
             </div>
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter stacked>
-            <NativeSlot
-              id="modal.deleteAccount.cancel"
-              group="modal.footer.leading"
-              order={0}
-              label="Cancel"
-              symbol="xmark"
-              disabled={isDeletingAccount}
-              onPress={() => setDeleteAccountOpen(false)}
-            >
-              <Button variant="outline" onClick={() => setDeleteAccountOpen(false)} disabled={isDeletingAccount}>
-                Cancel
-              </Button>
-            </NativeSlot>
-            <NativeSlot
-              id="modal.deleteAccount.confirm"
-              group="modal.footer.trailing"
-              order={1}
-              label="Delete my account"
-              symbol="trash"
-              prominent
+            <Button variant="outline" onClick={() => setDeleteAccountOpen(false)} disabled={isDeletingAccount}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteAccount}
               disabled={deleteConfirmText !== 'DELETE' || isDeletingAccount}
-              onPress={handleDeleteAccount}
             >
-              <Button
-                variant="destructive"
-                onClick={handleDeleteAccount}
-                disabled={deleteConfirmText !== 'DELETE' || isDeletingAccount}
-              >
-                {isDeletingAccount ? <Spinner className="size-4 mr-2" /> : <Trash2 className="size-4 mr-2" />}
-                Delete my account
-              </Button>
-            </NativeSlot>
+              {isDeletingAccount ? <Spinner className="size-4 mr-2" /> : <Trash2 className="size-4 mr-2" />}
+              Delete my account
+            </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
       </ResponsiveDialog>

@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { NativeSlot } from '@/components/native/native-slot'
-
 const MIN_SCALE = 1
 const MAX_SCALE = 5
 
@@ -127,11 +125,9 @@ export function ScreenshotViewer({
       className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)]"
     >
       <div className="flex items-center justify-end p-4">
-        <NativeSlot id="viewer.close" group="viewer.header.trailing" label="Close" symbol="xmark" onPress={onClose}>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close fullscreen">
-            <X className="size-4" />
-          </Button>
-        </NativeSlot>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close fullscreen">
+          <X className="size-4" />
+        </Button>
       </div>
 
       <div

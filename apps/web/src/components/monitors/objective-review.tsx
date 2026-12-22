@@ -7,7 +7,6 @@ import { AddReceiptsDialog } from "@/components/monitors/add-receipts-dialog"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import { NativeSlot } from "@/components/native/native-slot"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { buildCsv, csvFilename, downloadCsv } from "@/lib/monitors/csv"
 import { effectiveDate } from "@/lib/monitors/engine"
@@ -504,52 +503,32 @@ export function ObjectiveReview({
           value={view}
           onChange={setView}
           aria-label="View expenses by"
-          slotGroup="signal.expenses.view"
           className="inline-flex w-auto shrink-0"
           itemClassName="flex-none"
         />
         <div className="flex min-w-0 items-center gap-1">
           {headerExtra}
-          <NativeSlot
-            id="signal.expenses.add"
-            group="signal.expenses.header.trailing"
-            order={0}
-            label="Add expenses"
-            symbol="plus"
-            onPress={() => setAddOpen(true)}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-my-1 shrink-0"
+            onClick={() => setAddOpen(true)}
+            aria-label="Add expenses"
+            title="Add expenses"
           >
-            <Button
-              variant="ghost"
-              size="icon"
-              className="-my-1 shrink-0"
-              onClick={() => setAddOpen(true)}
-              aria-label="Add expenses"
-              title="Add expenses"
-            >
-              <Plus className="size-4" />
-            </Button>
-          </NativeSlot>
-          <NativeSlot
-            id="signal.expenses.download"
-            group="signal.expenses.header.trailing"
-            order={1}
-            label="Download items"
-            symbol="arrow.down.circle"
+            <Plus className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="-my-1 shrink-0"
+            onClick={downloadIncluded}
             disabled={isLoading || includedRows.length === 0}
-            onPress={downloadIncluded}
+            aria-label="Download items"
+            title="Download items"
           >
-            <Button
-              variant="ghost"
-              size="icon"
-              className="-my-1 shrink-0"
-              onClick={downloadIncluded}
-              disabled={isLoading || includedRows.length === 0}
-              aria-label="Download items"
-              title="Download items"
-            >
-              <Download className="size-4" />
-            </Button>
-          </NativeSlot>
+            <Download className="size-4" />
+          </Button>
         </div>
       </div>
 

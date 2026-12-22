@@ -303,49 +303,28 @@ function RangePill({
         aria-label="Date range"
         className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto md:flex-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {RANGE_PRESETS.map((preset, index) => (
-          <NativeSlot
-            key={preset.id}
-            id={`activity.range.${preset.id}`}
-            group="activity.range"
-            order={index}
-            label={preset.label}
-            selected={value.preset === preset.id}
-            outline={false}
-            onPress={() => onChange({ preset: preset.id })}
-          >
-            <button
-              type="button"
-              role="radio"
-              aria-checked={value.preset === preset.id}
-              onClick={() => onChange({ preset: preset.id })}
-              className={chipClass(value.preset === preset.id)}
-            >
-              {preset.label}
-            </button>
-          </NativeSlot>
-        ))}
-        <NativeSlot
-          id="activity.range.custom"
-          group="activity.range"
-          order={RANGE_PRESETS.length}
-          label="Custom date range"
-          symbol="calendar"
-          selected={isCustom}
-          outline={false}
-          onPress={() => setOpen(true)}
-        >
+        {RANGE_PRESETS.map((preset) => (
           <button
+            key={preset.id}
             type="button"
             role="radio"
-            aria-checked={isCustom}
-            aria-label="Custom date range"
-            onClick={() => setOpen(true)}
-            className={chipClass(isCustom)}
+            aria-checked={value.preset === preset.id}
+            onClick={() => onChange({ preset: preset.id })}
+            className={chipClass(value.preset === preset.id)}
           >
-            <CalendarDays className="size-3.5" />
+            {preset.label}
           </button>
-        </NativeSlot>
+        ))}
+        <button
+          type="button"
+          role="radio"
+          aria-checked={isCustom}
+          aria-label="Custom date range"
+          onClick={() => setOpen(true)}
+          className={chipClass(isCustom)}
+        >
+          <CalendarDays className="size-3.5" />
+        </button>
         <DateRangePickerDialog
           open={open}
           onOpenChange={setOpen}
@@ -366,38 +345,27 @@ function RangePill({
         >
           {total}
         </span>
-        <NativeSlot
-          id="activity.filter"
-          group="activity.filter"
-          label={filterCount > 0 ? `Filter and sort expenses, ${filterCount} filters active` : "Filter and sort expenses"}
-          symbol="line.3.horizontal.decrease"
-          badge={filterCount > 0}
-          selected={filterCount > 0}
-          outline={false}
-          onPress={onOpenFilters}
+        <button
+          type="button"
+          onClick={onOpenFilters}
+          aria-label={filterCount > 0 ? `Filter and sort expenses, ${filterCount} filters active` : "Filter and sort expenses"}
+          className={cn(
+            "relative flex size-8 items-center justify-center rounded-full transition-colors",
+            filterCount > 0
+              ? "bg-foreground text-background"
+              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          )}
         >
-          <button
-            type="button"
-            onClick={onOpenFilters}
-            aria-label={filterCount > 0 ? `Filter and sort expenses, ${filterCount} filters active` : "Filter and sort expenses"}
-            className={cn(
-              "relative flex size-8 items-center justify-center rounded-full transition-colors",
-              filterCount > 0
-                ? "bg-foreground text-background"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            <Settings2 className="size-4" />
-            {filterCount > 0 && (
-              <span
-                aria-hidden
-                className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full border border-background bg-primary text-[10px] font-semibold leading-none text-primary-foreground"
-              >
-                {filterCount}
-              </span>
-            )}
-          </button>
-        </NativeSlot>
+          <Settings2 className="size-4" />
+          {filterCount > 0 && (
+            <span
+              aria-hidden
+              className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full border border-background bg-primary text-[10px] font-semibold leading-none text-primary-foreground"
+            >
+              {filterCount}
+            </span>
+          )}
+        </button>
       </div>
     </div>
   )
@@ -1913,7 +1881,7 @@ function ReceiptParserPageContent() {
                       )
                     ) : (
                       (monitors.length > 0 || pendingSignals.length > 0) && (
-                        <PillTabs options={SIGNAL_FILTERS} value={signalFilter} onChange={setSignalFilter} aria-label="Signal type" slotGroup="signals.filter" />
+                        <PillTabs options={SIGNAL_FILTERS} value={signalFilter} onChange={setSignalFilter} aria-label="Signal type" />
                       )
                     )}
                   </div>
@@ -2054,7 +2022,7 @@ function ReceiptParserPageContent() {
                 )
               ) : (
                 (monitors.length > 0 || pendingSignals.length > 0) && (
-                  <PillTabs options={SIGNAL_FILTERS} value={signalFilter} onChange={setSignalFilter} aria-label="Signal type" slotGroup="signals.filter" />
+                  <PillTabs options={SIGNAL_FILTERS} value={signalFilter} onChange={setSignalFilter} aria-label="Signal type" />
                 )
               )}
             </div>
@@ -2510,11 +2478,9 @@ function ReceiptParserPageContent() {
                   </span>
                   <span className="text-base font-semibold">Potential Duplicate</span>
                 </div>
-                <NativeSlot id="duplicate.close" group="duplicate.header.trailing" label="Close" symbol="xmark" onPress={() => setDuplicateModalReceipt(null)}>
-                  <Button variant="ghost" size="icon" onClick={() => setDuplicateModalReceipt(null)} aria-label="Close">
-                    <X className="size-4" />
-                  </Button>
-                </NativeSlot>
+                <Button variant="ghost" size="icon" onClick={() => setDuplicateModalReceipt(null)} aria-label="Close">
+                  <X className="size-4" />
+                </Button>
               </div>
             </header>
 
@@ -2643,49 +2609,28 @@ function ReceiptParserPageContent() {
             {/* Fixed footer */}
             <div className="border-t bg-background shrink-0" style={{ paddingBottom: 'var(--safe-bottom)' }}>
               <div className="mx-auto max-w-6xl px-4 py-3 flex flex-row justify-end gap-2">
-                <NativeSlot
-                  id="duplicate.keep"
-                  group="duplicate.footer"
-                  label="Keep"
-                  onPress={async () => {
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 sm:flex-none"
+                  onClick={async () => {
                     await handleKeepReceipt(flagged)
                     setDuplicateModalReceipt(null)
                   }}
                 >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 sm:flex-none"
-                    onClick={async () => {
-                      await handleKeepReceipt(flagged)
-                      setDuplicateModalReceipt(null)
-                    }}
-                  >
-                    Keep
-                  </Button>
-                </NativeSlot>
-                <NativeSlot
-                  id="duplicate.delete"
-                  group="duplicate.footer"
-                  order={1}
-                  label="Delete Duplicate"
-                  onPress={() => {
+                  Keep
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="flex-1 sm:flex-none"
+                  onClick={() => {
                     setDuplicateModalReceipt(null)
                     setDeleteReceipt(flagged)
                   }}
                 >
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    className="flex-1 sm:flex-none"
-                    onClick={() => {
-                      setDuplicateModalReceipt(null)
-                      setDeleteReceipt(flagged)
-                    }}
-                  >
-                    Delete Duplicate
-                  </Button>
-                </NativeSlot>
+                  Delete Duplicate
+                </Button>
               </div>
             </div>
           </div>
@@ -2703,28 +2648,17 @@ function ReceiptParserPageContent() {
       {lightboxUrl && (
         <div className="fixed inset-0 z-[60] flex flex-col bg-background" style={{ paddingBottom: 'var(--safe-bottom)' }}>
           <div className="flex items-center justify-end p-4">
-            <NativeSlot
-              id="lightbox.close"
-              group="lightbox.header.trailing"
-              label="Close"
-              symbol="xmark"
-              onPress={() => {
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
                 setLightboxUrl(null)
                 setLightboxPathname(null)
               }}
+              aria-label="Close fullscreen"
             >
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => {
-                  setLightboxUrl(null)
-                  setLightboxPathname(null)
-                }}
-                aria-label="Close fullscreen"
-              >
-                <X className="size-4" />
-              </Button>
-            </NativeSlot>
+              <X className="size-4" />
+            </Button>
           </div>
           {lightboxPathname && isPdfFile(lightboxPathname) ? (
             <PdfViewer
@@ -2732,7 +2666,6 @@ function ReceiptParserPageContent() {
               className="flex-1"
               fullHeight
               showControls
-              slotGroup="lightbox.controls"
             />
           ) : (
             <div className="flex flex-1 items-center justify-center overflow-hidden px-4 pb-8">

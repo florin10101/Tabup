@@ -230,26 +230,17 @@ function ResponsiveDialogHeader({
       )}
     >
       {onBack && (
-        <NativeSlot
-          id={`modal.back${slotId}`}
-          group="modal.header.leading"
-          label="Back"
-          symbol="chevron.left"
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-8 shrink-0"
+          onClick={onBack}
           disabled={backDisabled}
-          onPress={onBack}
+          aria-label="Back"
         >
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-8 shrink-0"
-            onClick={onBack}
-            disabled={backDisabled}
-            aria-label="Back"
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
-        </NativeSlot>
+          <ChevronLeft className="size-4" />
+        </Button>
       )}
       <div
         className={cn(
@@ -464,35 +455,22 @@ interface ResponsiveDialogHeaderActionProps {
   disabled?: boolean
 }
 
-/** A text button (e.g. Clear) in the header's right side that can be drawn as a native liquid glass control. */
+/** A text button (e.g. Clear) in the header's right side. */
 function ResponsiveDialogHeaderAction({
   label,
-  symbol = 'arrow.counterclockwise',
   onClick,
   disabled = false,
 }: ResponsiveDialogHeaderActionProps) {
-  const slotId = React.useId()
-
   return (
-    <NativeSlot
-      id={`modal.headerAction${slotId}`}
-      group="modal.header.trailing"
-      order={0}
-      label={label}
-      symbol={symbol}
+    <Button
+      type="button"
+      variant="ghost"
+      onClick={onClick}
       disabled={disabled}
-      onPress={onClick}
+      className="h-8 shrink-0 px-3 text-muted-foreground"
     >
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={onClick}
-        disabled={disabled}
-        className="h-8 shrink-0 px-3 text-muted-foreground"
-      >
-        {label}
-      </Button>
-    </NativeSlot>
+      {label}
+    </Button>
   )
 }
 
@@ -505,30 +483,18 @@ interface ResponsiveDialogDestructiveProps {
 
 /** The trash icon button a dialog footer uses to delete the item being edited, pinned to the left. */
 function ResponsiveDialogDestructive({ label, onClick, disabled = false }: ResponsiveDialogDestructiveProps) {
-  const slotId = React.useId()
-
   return (
-    <NativeSlot
-      id={`modal.destructive${slotId}`}
-      group="modal.footer.leading"
-      order={0}
-      label={label}
-      symbol="trash"
+    <Button
+      type="button"
+      variant="trash"
+      size="icon"
+      onClick={onClick}
       disabled={disabled}
-      onPress={onClick}
+      aria-label={label}
+      title={label}
     >
-      <Button
-        type="button"
-        variant="trash"
-        size="icon"
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={label}
-        title={label}
-      >
-        <Trash2 className="size-4" />
-      </Button>
-    </NativeSlot>
+      <Trash2 className="size-4" />
+    </Button>
   )
 }
 
