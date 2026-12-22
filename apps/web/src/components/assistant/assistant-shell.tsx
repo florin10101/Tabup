@@ -173,6 +173,7 @@ export function AssistantShell({ children }: { children: React.ReactNode }) {
           <ChatsPanel
             assistant={assistant}
             enabled={isAuthed}
+            nativeClose={isChatsPanelOpen}
             onClose={() => setChatsPanelOpen(false)}
           />
         )}

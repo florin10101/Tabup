@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { NativeSlot } from '@/components/native/native-slot'
 import { Spinner } from '@/components/ui/spinner'
 import {
   AlertDialog,
@@ -32,10 +33,13 @@ export function ChatsPanel({
   assistant,
   enabled,
   onClose,
+  nativeClose = false,
 }: {
   assistant: AssistantController
   enabled: boolean
   onClose: () => void
+  /** iOS full-screen chats overlay publishes the close button as native glass. */
+  nativeClose?: boolean
 }) {
   const { sessions, isLoading, mutate } = useChatSessions(enabled)
   const [scrolled, setScrolled] = useState(false)
@@ -106,15 +110,24 @@ export function ChatsPanel({
             >
               <Plus className="size-4" />
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onClose}
-              aria-label="Close chats panel"
-              className="text-muted-foreground"
+            <NativeSlot
+              id="chats.close"
+              group="chats.header.trailing"
+              label="Close chats panel"
+              symbol="xmark"
+              hidden={!nativeClose}
+              onPress={onClose}
             >
-              <X className="size-4" />
-            </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onClose}
+                aria-label="Close chats panel"
+                className="text-muted-foreground"
+              >
+                <X className="size-4" />
+              </Button>
+            </NativeSlot>
           </div>
         </div>
       </div>

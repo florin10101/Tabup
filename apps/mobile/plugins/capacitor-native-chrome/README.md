@@ -41,7 +41,7 @@ Native decides placement from the group name (`ChromeLayout.swift`). Exact names
 | Group | Region | Style |
 | --- | --- | --- |
 | `*.header.leading`, `header.leading` | top leading | separate glass buttons |
-| `*.header.trailing`, `header.trailing`, `chats.header` | top trailing | separate glass buttons |
+| `*.header.trailing`, `header.trailing`, `chats.header`, `chats.header.trailing` | top trailing | separate glass buttons |
 | `home.tabs` | below the header, full width | system segmented control (Liquid Glass thumb on iOS 26) |
 | `floating.leading` | bottom leading | one capsule (camera / + / search) |
 | `floating.trailing` | bottom trailing | prominent glass button |

@@ -19,6 +19,7 @@ Wrap only these chrome controls in `NativeSlot` / `NativeSlotGroup` from `@/comp
 - Activity / Signals tabs
 - Camera / add / search pill and Ask AI
 - Settings back and close
+- Chats panel close
 - Sheet close, Clear, and confirm
 
 Every other control stays a plain web component. Do not wrap date-range chips, filters, lists, calendars, search, camera, assistant, receipt chrome, or page body.
