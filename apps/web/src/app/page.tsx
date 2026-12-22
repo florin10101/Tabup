@@ -384,9 +384,11 @@ const SIGNAL_FILTERS: { id: SignalFilter; label: string }[] = [
 function ActivityTabs({
   value,
   onChange,
+  nativeHidden = false,
 }: {
   value: "activity" | "signals"
   onChange: (value: "activity" | "signals") => void
+  nativeHidden?: boolean
 }) {
   return (
     <SegmentedControl
@@ -394,6 +396,7 @@ function ActivityTabs({
       value={value}
       onChange={onChange}
       slotGroup="home.tabs"
+      nativeHidden={nativeHidden}
       options={[
         { value: "activity", label: "Activity", symbol: "list.bullet" },
         { value: "signals", label: "Signals", symbol: "bell" },
@@ -1807,7 +1810,7 @@ function ReceiptParserPageContent() {
         <header className="sticky top-0 z-10 shrink-0 pt-[env(safe-area-inset-top)]">
           <div className="relative mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2">
-              <NativeSlot id="header.account" group="header.leading" label="Account" symbol="person" onPress={() => navigate('/settings')}>
+              <NativeSlot id="header.account" group="header.leading" label="Account" symbol="person" hidden={chatsPanelOpen || assistant.open} onPress={() => navigate('/settings')}>
                 <Button variant="ghost" size="sm" onClick={() => navigate('/settings')} aria-label="Account">
                   <User className="size-4" />
                 </Button>
@@ -1824,6 +1827,7 @@ function ReceiptParserPageContent() {
             <div className="flex items-center gap-2">
               <ChatsToggleButton
                 enabled={!isCheckingAuth && !!user}
+                hidden={chatsPanelOpen || assistant.open}
                 open={chatsPanelOpen || assistant.open}
                 onToggle={() => {
                   if (chatsPanelOpen || assistant.open) {
@@ -1868,7 +1872,7 @@ function ReceiptParserPageContent() {
               <div className={`shrink-0 bg-background transition-all duration-200 ${desktopActivityScrolled ? 'border-b border-border' : ''}`}>
                 <div className="flex flex-col gap-3 px-4 pb-3 pt-3">
                   <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <ActivityTabs value={activityView} onChange={setActivityView} />
+                    <ActivityTabs value={activityView} onChange={setActivityView} nativeHidden={chatsPanelOpen || assistant.open} />
                     {activityView === "activity" ? (
                       !(receipts.length === 0 && uploadQueue.length === 0) && (
                         <RangePill
@@ -2009,7 +2013,7 @@ function ReceiptParserPageContent() {
         <div className={`shrink-0 bg-background transition-all duration-200 ${mobileHistoryScrolled ? 'border-b border-border' : ''}`}>
           <div className="flex flex-col gap-3 px-4 pt-0 pb-3">
             <div className="flex flex-col gap-3">
-              <ActivityTabs value={activityView} onChange={setActivityView} />
+              <ActivityTabs value={activityView} onChange={setActivityView} nativeHidden={chatsPanelOpen || assistant.open} />
               {activityView === "activity" ? (
                 !(receipts.length === 0 && uploadQueue.length === 0) && (
                   <RangePill

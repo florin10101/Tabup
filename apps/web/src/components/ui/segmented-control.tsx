@@ -40,6 +40,8 @@ type SegmentedControlProps<T extends string> = {
   // Publishes each option as a native slot in this group (ids `${slotGroup}.${value}`).
   // Only the home Activity/Signals switcher uses this.
   slotGroup?: string
+  // Stops publishing those native slots while a full-screen panel covers home.
+  nativeHidden?: boolean
   className?: string
   itemClassName?: string
   // Extra items rendered after the options, e.g. a popover trigger. Style them
@@ -56,6 +58,7 @@ export function SegmentedControl<T extends string>({
   "aria-label": ariaLabel,
   fullWidth = false,
   slotGroup,
+  nativeHidden = false,
   className,
   itemClassName,
   children,
@@ -94,6 +97,7 @@ export function SegmentedControl<T extends string>({
             label={option.ariaLabel ?? (typeof option.label === "string" ? option.label : option.value)}
             symbol={option.symbol}
             selected={value === option.value}
+            hidden={nativeHidden}
             outline={false}
             onPress={() => onChange(option.value)}
           >

@@ -10,10 +10,12 @@ import { useChatSessions } from '@/lib/assistant/use-chat-sessions'
 export function ChatsToggleButton({
   enabled,
   open,
+  hidden = false,
   onToggle,
 }: {
   enabled: boolean
   open: boolean
+  hidden?: boolean
   onToggle: () => void
 }) {
   const { unreadCount } = useChatSessions(enabled)
@@ -26,6 +28,7 @@ export function ChatsToggleButton({
       symbol="clock.arrow.circlepath"
       badge={unreadCount > 0}
       selected={open}
+      hidden={hidden}
       onPress={onToggle}
     >
       <Button variant="ghost" size="sm" className="relative" onClick={onToggle} aria-pressed={open}>
