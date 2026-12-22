@@ -76,9 +76,9 @@ export function NativeSlotGroup({
 /**
  * Wraps a control that may be replaced by a native (liquid glass) one.
  *
- * - Web, Android, and iOS below 26: renders `children` untouched
+ * - Web and Android: renders `children` untouched
  *   (`display: contents`, no layout impact).
- * - iOS 26: keeps `children` mounted but invisible and inert, so the
+ * - Native iOS: keeps `children` mounted but invisible and inert, so the
  *   surrounding layout never shifts, and publishes the descriptor. Native
  *   draws the control and calls `onPress` when tapped.
  *

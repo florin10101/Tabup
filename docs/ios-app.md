@@ -114,7 +114,8 @@ apps/mobile/
   capacitor.config.ts
   ios/                  # generated Xcode project, committed
   src/                  # injected stylesheet, visibility script, tiny local web entry if Capacitor requires webDir
-  plugins/liquid-glass/ # local plugin
+  plugins/capacitor-native-chrome/ # client NativeChrome plugin
+  plugins/liquid-glass/ # shell inject (splash, keyboard, safe area)
   .env.example          # IOS_WEB_APP_URL=https://...
   README.md             # how to run on a Mac, nothing else
 ```

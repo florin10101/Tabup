@@ -31,8 +31,7 @@ public class LiquidGlassPlugin: CAPPlugin, CAPBridgedPlugin {
         )
 
         // Shell script (splash, status bar, keyboard, safe-area) on every iOS
-        // version. The floating launcher is drawn by NativeChrome on iOS 26,
-        // so the DOM-scraping launcher script is no longer injected.
+        // version. Native chrome is drawn by the separate NativeChrome plugin.
         queueInjectedScript(path: "tabup-shell-inject.js")
         DispatchQueue.main.async { [weak self] in
             self?.installUserScriptIfNeeded(path: "tabup-shell-inject.js")

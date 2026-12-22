@@ -1,0 +1,20 @@
+{
+  "name": "capacitor-native-chrome",
+  "version": "0.1.0",
+  "description": "Renders Tab Up's chrome slots as native iOS (Liquid Glass) controls over the Capacitor web view.",
+  "license": "UNLICENSED",
+  "private": true,
+  "files": [
+    "ios/Sources",
+    "Package.swift",
+    "CapacitorNativeChrome.podspec"
+  ],
+  "peerDependencies": {
+    "@capacitor/core": ">=6.0.0"
+  },
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  }
+}

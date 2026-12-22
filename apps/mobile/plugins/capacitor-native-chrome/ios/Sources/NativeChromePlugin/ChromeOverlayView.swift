@@ -1,0 +1,153 @@
+import UIKit
+
+/// Transparent layer above the web view that owns every native control.
+/// Touches fall through to the web view except where a control is drawn.
+final class ChromeOverlayView: UIView {
+    var onAction: ((String) -> Void)?
+    var onInput: ((String, String) -> Void)?
+    /// Heights in points (== CSS px) of the top / bottom chrome, measured from the safe area edge.
+    var onInsets: ((CGFloat, CGFloat) -> Void)?
+
+    private let margin: CGFloat = 16
+    private let edgeGap: CGFloat = 8
+
+    private var controls: [String: SlotControl] = [:]
+    private var pills: [String: PillView] = [:]
+    private var stacks: [Region: UIStackView] = [:]
+    private var signature = ""
+    private var reportedInsets: (top: CGFloat, bottom: CGFloat) = (-1, -1)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        Region.allCases.forEach { stacks[$0] = makeStack($0) }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit === self ? nil : hit
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        reportInsets()
+    }
+
+    // MARK: Update
+
+    /// Idempotent: diffs by slot id and only rebuilds structure when placement changed.
+    func apply(_ slots: [SlotDescriptor]) {
+        let live = Set(slots.map(\.id))
+        for (id, control) in controls where !live.contains(id) {
+            control.view.removeFromSuperview()
+            controls[id] = nil
+        }
+
+        let plans = ChromeLayout.plans(for: slots)
+        let styleById = Dictionary(plans.flatMap { plan in plan.members.map { ($0.id, plan.style) } }, uniquingKeysWith: { first, _ in first })
+
+        for slot in slots {
+            let isNew = controls[slot.id] == nil
+            let control = controls[slot.id] ?? makeControl(slot)
+            control.apply(slot, style: styleById[slot.id] ?? .standalone)
+            if isNew, !slot.hidden { fadeIn(control.view) }
+        }
+
+        let nextSignature = plans.map { plan in
+            "\(plan.region)|\(plan.name)|\(plan.style)|" + plan.members.map(\.id).joined(separator: ",")
+        }.joined(separator: ";")
+        if nextSignature != signature {
+            signature = nextSignature
+            rebuild(plans)
+        }
+    }
+
+    private func makeControl(_ slot: SlotDescriptor) -> SlotControl {
+        let control = SlotControl(slot)
+        control.onAction = { [weak self] in self?.onAction?($0) }
+        control.onInput = { [weak self] in self?.onInput?($0, $1) }
+        controls[slot.id] = control
+        return control
+    }
+
+    private func fadeIn(_ view: UIView) {
+        view.alpha = 0
+        UIView.animate(withDuration: 0.2) { view.alpha = 1 }
+    }
+
+    private func rebuild(_ plans: [GroupPlan]) {
+        for stack in stacks.values {
+            stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        }
+        let liveGroups = Set(plans.map(\.name))
+        pills = pills.filter { liveGroups.contains($0.key) }
+
+        for plan in plans {
+            guard let stack = stacks[plan.region] else { continue }
+            let views = plan.members.compactMap { controls[$0.id]?.view }
+            switch plan.style {
+            case .standalone:
+                views.forEach { stack.addArrangedSubview($0) }
+            case .pill, .segment:
+                let pill = pills[plan.name] ?? PillView()
+                pills[plan.name] = pill
+                pill.setMembers(views, stretches: plan.members.contains { $0.isInput })
+                stack.addArrangedSubview(pill)
+            }
+        }
+
+        for (region, stack) in stacks {
+            stack.isHidden = stack.arrangedSubviews.isEmpty
+            let allButtons = plans.filter { $0.region == region }.allSatisfy { $0.style == .standalone }
+            stack.distribution = (region == .bottomFill && allButtons) ? .fillEqually : .fill
+        }
+        setNeedsLayout()
+    }
+
+    // MARK: Layout
+
+    private func makeStack(_ region: Region) -> UIStackView {
+        let stack = UIStackView()
+        stack.axis = .horizontal
+        stack.spacing = 8
+        stack.alignment = .center
+        stack.isHidden = true
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+
+        let safe = safeAreaLayoutGuide
+        var constraints: [NSLayoutConstraint] = []
+        if region.isTop {
+            constraints.append(stack.topAnchor.constraint(equalTo: safe.topAnchor, constant: edgeGap))
+        } else {
+            constraints.append(stack.bottomAnchor.constraint(equalTo: keyboardLayoutGuide.topAnchor, constant: -edgeGap))
+        }
+        switch region {
+        case .topLeading, .bottomLeading:
+            constraints.append(stack.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: margin))
+        case .topTrailing, .bottomTrailing:
+            constraints.append(stack.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -margin))
+        case .topCenter, .bottomCenter:
+            constraints.append(stack.centerXAnchor.constraint(equalTo: safe.centerXAnchor))
+        case .bottomFill:
+            constraints.append(stack.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: margin))
+            constraints.append(stack.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -margin))
+        }
+        NSLayoutConstraint.activate(constraints)
+        return stack
+    }
+
+    private func reportInsets() {
+        var top: CGFloat = 0
+        var bottom: CGFloat = 0
+        for (region, stack) in stacks where !stack.isHidden {
+            let extent = stack.bounds.height + edgeGap
+            if region.isTop { top = max(top, extent) } else { bottom = max(bottom, extent) }
+        }
+        guard top != reportedInsets.top || bottom != reportedInsets.bottom else { return }
+        reportedInsets = (top, bottom)
+        onInsets?(top, bottom)
+    }
+}

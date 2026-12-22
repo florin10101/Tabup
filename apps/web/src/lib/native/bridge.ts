@@ -4,17 +4,13 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
  * Contract between the web app and the native iOS shell.
  *
  * Web owns state, native owns rendering of swapped controls. The web side
- * never sends geometry: it publishes the live slots whose group native has
- * reported in `supportedGroups`, and native diffs by `id`.
+ * never sends geometry: it publishes the live slots, and native diffs by `id`.
  *
- * The shell ships with `supportedGroups: []` (default web state): slots stay
- * as HTML. When native opts in, listed group names hide/publish only those
- * groups; `"*"` hides and publishes every live slot for full Liquid Glass.
+ * On iOS the Capacitor `NativeChrome` plugin draws every published slot.
+ * The website, Android, and any non-native host keep the HTML controls.
  *
- * Swift plugin ("NativeChrome") must implement:
+ * Swift plugin ("NativeChrome") implements:
  *   - update({ slots })                         // idempotent, diff by id
- *   - getCapabilities() -> { supportedGroups }  // replayed on subscribe
- *   - event "capabilities" -> { supportedGroups }
  *   - event "action"  -> { id }
  *   - event "input"   -> { id, value }
  *   - event "insets"  -> NativeInsets
@@ -45,20 +41,11 @@ export interface NativeInsets {
   bottom: number
 }
 
-export interface NativeCapabilities {
-  supportedGroups: string[]
-}
-
 interface NativeChromePlugin {
   update(options: { slots: NativeSlotDescriptor[] }): Promise<void>
-  getCapabilities(): Promise<NativeCapabilities>
   addListener(eventName: 'action', cb: (event: { id: string }) => void): Promise<PluginListenerHandle>
   addListener(eventName: 'input', cb: (event: { id: string; value: string }) => void): Promise<PluginListenerHandle>
   addListener(eventName: 'insets', cb: (event: NativeInsets) => void): Promise<PluginListenerHandle>
-  addListener(
-    eventName: 'capabilities',
-    cb: (event: NativeCapabilities) => void,
-  ): Promise<PluginListenerHandle>
 }
 
 export function isNativeIOS(): boolean {
@@ -72,7 +59,8 @@ function getPlugin(): NativeChromePlugin {
 }
 
 const EMPTY_GROUPS: readonly string[] = Object.freeze([])
-let supportedGroups: readonly string[] = EMPTY_GROUPS
+const ALL_GROUPS: readonly string[] = Object.freeze(['*'])
+let supportedGroups: readonly string[] = isNativeIOS() ? ALL_GROUPS : EMPTY_GROUPS
 const groupListeners = new Set<() => void>()
 
 function sameGroups(a: readonly string[], b: readonly string[]) {
@@ -148,17 +136,13 @@ export function removeSlot(id: string) {
 
 export function subscribeToNative(onInsets: (insets: NativeInsets) => void): () => void {
   if (!isNativeIOS()) return () => {}
+  setSupportedGroups(ALL_GROUPS)
   const native = getPlugin()
   const pending = [
     native.addListener('action', ({ id }) => handlers.get(id)?.()),
     native.addListener('input', ({ id, value }) => inputHandlers.get(id)?.(value)),
     native.addListener('insets', onInsets),
-    native.addListener('capabilities', ({ supportedGroups: groups }) => setSupportedGroups(groups ?? [])),
   ]
-  native
-    .getCapabilities()
-    .then(({ supportedGroups: groups }) => setSupportedGroups(groups ?? []))
-    .catch(() => {})
   return () => {
     setSupportedGroups([])
     pending.forEach((handle) => handle.then((h) => h.remove()).catch(() => {}))

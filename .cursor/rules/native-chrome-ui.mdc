@@ -1,5 +1,5 @@
 ---
-description: Web UI is also the iOS app UI; only marked chrome stays wrapped for a later Liquid Glass swap
+description: Web UI is also the iOS app UI; only marked chrome is swapped for native controls
 alwaysApply: true
 ---
 
@@ -7,7 +7,7 @@ alwaysApply: true
 
 `apps/web` is the product UI for both the website and the iOS app. The Capacitor shell in `apps/mobile` loads the live site, so every new or updated UI component in `apps/web` is also the iOS UI.
 
-`supportedGroups` in `NativeChromePlugin.swift` stays empty until Liquid Glass swapping starts. While it is empty, every control renders as HTML.
+Native chrome is drawn by the local `capacitor-native-chrome` plugin (`NativeChrome`). On iOS it swaps every slot the web app publishes. The website and Android keep the HTML controls.
 
 ## Native chrome
 

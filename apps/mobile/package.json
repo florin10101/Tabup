@@ -10,6 +10,7 @@
     "@capacitor/keyboard": "^9.0.0",
     "@capacitor/splash-screen": "^9.0.2",
     "@capacitor/status-bar": "^9.0.2",
+    "capacitor-native-chrome": "file:plugins/capacitor-native-chrome",
     "tabup-liquid-glass": "file:plugins/liquid-glass"
   },
   "devDependencies": {
