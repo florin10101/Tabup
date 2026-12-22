@@ -1,0 +1,30 @@
+---
+description: Web UI is also the iOS app UI; new or updated interactive components must use native chrome
+alwaysApply: true
+---
+
+# Web UI ships to the iOS app
+
+`apps/web` is the product UI for both the website and the iOS app. The Capacitor shell in `apps/mobile` loads the live site, so every new or updated UI component in `apps/web` is also the iOS UI.
+
+Implement interactive chrome through native chrome. Native can then draw Liquid Glass controls on iOS while desktop, Android, and older iOS keep the HTML control.
+
+## Native chrome
+
+Use `NativeSlot` and `NativeSlotGroup` from `@/components/native/native-slot`. The bridge contract lives in `apps/web/src/lib/native/bridge.ts`.
+
+- Wrap each tappable control (back, close, icon button, FAB, footer action, tab, segmented option) in `NativeSlot`.
+- Wrap a pill, bar, or cluster of related slots in `NativeSlotGroup` so native can draw one glass group.
+- For a field native should draw, set `kind="input"` and pass `placeholder`, `value`, and `onInput`.
+- Keep the HTML control mounted as `children` so layout does not shift and non-native platforms still work.
+- Wire `onPress` to the same handler as the HTML click. Give each slot a stable `id`, a `group`, an accessible `label`, and an SF Symbol `symbol` when the control is icon-like.
+- Follow nearby screens for group naming: `header.leading`, `modal.footer.trailing`, `floating.leading`, `search.bar`, and similar.
+- When native chrome occupies the top or bottom, reserve space with `var(--native-inset-top, 0px)` and `var(--native-inset-bottom, 0px)`.
+
+Page body, lists, and sheet content stay HTML. Headers, footers, floating actions, dialog chrome, search, tabs, and similar controls go through native chrome.
+
+```tsx
+<NativeSlot id="screen.back" group="screen.header.leading" label="Back" symbol="chevron.left" onPress={goBack}>
+  <button type="button" onClick={goBack} aria-label="Back">…</button>
+</NativeSlot>
+```

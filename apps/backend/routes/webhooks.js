@@ -1,5 +1,7 @@
 const express = require('express');
+const crypto = require('crypto');
 const { db } = require('../config/firebase');
+const { groupPhotosWithAI, MAX_PHOTOS_PER_BATCH } = require('../utils/receipt-pages');
 const { saveFile } = require('../utils/storage');
 const { isAllowedReceiptFileType, resolveReceiptMediaType } = require('../utils/receipt-media');
 const { findUserByInboundAddress, findUserByEmailAlias } = require('../utils/inbound-email');
@@ -77,6 +79,35 @@ function emailAttachmentReceiptId(emailId, attachmentId) {
   return value.slice(0, 1400);
 }
 
+function extractHtmlInlineFiles(html) {
+  if (!html) return [];
+  const files = [];
+  const imageRegex = /data:(image\/[^;]+);base64,([A-Za-z0-9+/=]+)/g;
+  let match;
+  let imgIndex = 0;
+  while ((match = imageRegex.exec(html)) !== null) {
+    files.push({
+      id: `html-image-${imgIndex}`,
+      filename: `inline-image-${imgIndex}.${match[1].split('/')[1] || 'jpg'}`,
+      contentType: match[1],
+      buffer: Buffer.from(match[2], 'base64'),
+    });
+    imgIndex += 1;
+  }
+  const pdfRegex = /data:(application\/pdf);base64,([A-Za-z0-9+/=]+)/g;
+  let pdfIndex = 0;
+  while ((match = pdfRegex.exec(html)) !== null) {
+    files.push({
+      id: `html-pdf-${pdfIndex}`,
+      filename: `inline-pdf-${pdfIndex}.pdf`,
+      contentType: match[1],
+      buffer: Buffer.from(match[2], 'base64'),
+    });
+    pdfIndex += 1;
+  }
+  return files;
+}
+
 async function recordEmailAttachmentOutcome(userId, emailId, attachmentPart, outcome, { receiptId, errorCode } = {}) {
   await recordActivitySafely(userId, {
     action: ACTIVITY_ACTIONS.RECEIPT_UPLOAD,
@@ -113,7 +144,7 @@ router.post('/resend', express.text({ type: '*/*' }), async (req, res) => {
       return res.json({ success: true, message: 'Event ignored' });
     }
 
-    const emailData = payload.data;
+    let emailData = payload.data;
     if (!emailData) return res.status(400).json({ error: 'No email data' });
 
     if (!RESEND_API_KEY) {
@@ -189,8 +220,8 @@ router.post('/resend', express.text({ type: '*/*' }), async (req, res) => {
       return isAllowedReceiptFileType(contentType, filename);
     });
 
-    if (candidateAttachments.length === 0) {
-      intakeType = 'text';
+    let htmlBody = emailData.html || '';
+    if (candidateAttachments.length === 0 || !htmlBody) {
       const emailResponse = await fetch(
         `https://api.resend.com/emails/receiving/${email_id}`,
         {
@@ -200,8 +231,11 @@ router.post('/resend', express.text({ type: '*/*' }), async (req, res) => {
           },
         }
       );
-
-      if (!emailResponse.ok) {
+      if (emailResponse.ok) {
+        const receivedEmail = await emailResponse.json();
+        htmlBody = receivedEmail.html || htmlBody;
+        emailData = { ...emailData, ...receivedEmail };
+      } else if (candidateAttachments.length === 0) {
         const errText = await emailResponse.text();
         console.error('[email-entry] email retrieval failed:', emailResponse.status, errText);
         await recordActivitySafely(user_id, {
@@ -214,19 +248,22 @@ router.post('/resend', express.text({ type: '*/*' }), async (req, res) => {
         });
         return res.status(500).json({ error: 'Failed to retrieve email content' });
       }
+    }
 
-      const receivedEmail = await emailResponse.json();
+    const htmlFiles = extractHtmlInlineFiles(htmlBody);
+    if (candidateAttachments.length === 0 && htmlFiles.length === 0) {
+      intakeType = 'text';
       const result = await processEmailTextReceipt({
         emailId: email_id,
         userId: user_id,
         fromAddress,
         toAddress,
-        senderDisplay: receivedEmail.from || emailData.from || fromAddress,
-        recipientDisplay: receivedEmail.to || emailData.to || toAddress,
-        subject: receivedEmail.subject || emailData.subject || '',
-        text: receivedEmail.text || '',
-        html: receivedEmail.html || '',
-        receivedAt: receivedEmail.created_at || emailData.created_at || payload.created_at,
+        senderDisplay: emailData.from || fromAddress,
+        recipientDisplay: emailData.to || toAddress,
+        subject: emailData.subject || '',
+        text: emailData.text || '',
+        html: htmlBody,
+        receivedAt: emailData.created_at || payload.created_at,
       });
 
       console.log('[email-entry] processing result:', { email_id, ...result });
@@ -239,66 +276,114 @@ router.post('/resend', express.text({ type: '*/*' }), async (req, res) => {
 
     // 4) List & download attachment bytes from Resend Receiving API
     intakeType = 'attachment';
-    const listResponse = await fetch(
-      `https://api.resend.com/emails/receiving/${email_id}/attachments`,
-      {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${RESEND_API_KEY}`,
-        },
-      }
-    );
+    const downloaded = [];
+    if (candidateAttachments.length > 0) {
+      const listResponse = await fetch(
+        `https://api.resend.com/emails/receiving/${email_id}/attachments`,
+        {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${RESEND_API_KEY}`,
+          },
+        }
+      );
 
-    if (!listResponse.ok) {
-      const errText = await listResponse.text();
-      console.error('[inbound-email] attachment list failed:', listResponse.status, errText);
-      await recordEmailAttachmentOutcome(user_id, email_id, 'list', ACTIVITY_OUTCOMES.FAILED, {
-        errorCode: 'EMAIL_ATTACHMENT_LIST_FAILED',
-      });
-      return res.status(500).json({ error: 'Failed to list attachments' });
+      if (!listResponse.ok) {
+        const errText = await listResponse.text();
+        console.error('[inbound-email] attachment list failed:', listResponse.status, errText);
+        await recordEmailAttachmentOutcome(user_id, email_id, 'list', ACTIVITY_OUTCOMES.FAILED, {
+          errorCode: 'EMAIL_ATTACHMENT_LIST_FAILED',
+        });
+        return res.status(500).json({ error: 'Failed to list attachments' });
+      }
+
+      const attachmentsResponse = await listResponse.json();
+      const attachmentsData = attachmentsResponse?.data || [];
+
+      for (const [attachmentIndex, meta] of candidateAttachments.entries()) {
+        const attachmentId = meta?.id;
+        const filename = meta?.filename || 'receipt';
+        const contentType = (meta?.content_type || '').toLowerCase();
+        const attachmentInfo = attachmentsData.find((a) => a.id === attachmentId);
+        if (!attachmentInfo?.download_url) {
+          downloaded.push({ id: attachmentId || `index-${attachmentIndex}`, filename, error: 'download_url not found for attachment' });
+          continue;
+        }
+        const downloadResp = await fetch(attachmentInfo.download_url);
+        if (!downloadResp.ok) {
+          downloaded.push({ id: attachmentId || `index-${attachmentIndex}`, filename, error: `download failed: ${downloadResp.status}` });
+          continue;
+        }
+        downloaded.push({
+          id: attachmentId || `index-${attachmentIndex}`,
+          filename,
+          contentType,
+          buffer: Buffer.from(await downloadResp.arrayBuffer()),
+          resolvedHint: attachmentInfo.content_type || contentType,
+        });
+      }
     }
 
-    const attachmentsResponse = await listResponse.json();
-    const attachmentsData = attachmentsResponse?.data || [];
+    for (const htmlFile of htmlFiles) downloaded.push(htmlFile);
 
+    const allowed = [];
     const results = [];
-    for (const [attachmentIndex, meta] of candidateAttachments.entries()) {
-      const attachmentId = meta?.id;
-      const attachmentPart = attachmentId || `index-${attachmentIndex}`;
-      const filename = meta?.filename || 'receipt';
-      const contentType = (meta?.content_type || '').toLowerCase();
+    const seenHashes = new Set();
+    for (const item of downloaded) {
+      if (item.error || !item.buffer) {
+        results.push({ success: false, filename: item.filename, error: item.error || 'Missing file' });
+        continue;
+      }
+      const resolvedContentType = resolveReceiptMediaType({
+        contentType: item.resolvedHint || item.contentType,
+        filename: item.filename,
+        buffer: item.buffer,
+      });
+      if (!resolvedContentType || !isAllowedReceiptFileType(resolvedContentType, item.filename, item.buffer)) {
+        await recordEmailAttachmentOutcome(user_id, email_id, item.id, ACTIVITY_OUTCOMES.IGNORED, {
+          errorCode: 'EMAIL_DISALLOWED_FILE_TYPE',
+        });
+        results.push({ filename: item.filename, success: false, error: 'Disallowed file type' });
+        continue;
+      }
+      const contentHash = hashFile(item.buffer);
+      if (seenHashes.has(contentHash)) continue;
+      seenHashes.add(contentHash);
+      allowed.push({ ...item, resolvedContentType });
+    }
 
+    const imageIndexes = allowed.flatMap((item, index) => (item.resolvedContentType.startsWith('image/') ? [index] : []));
+    let groups = allowed.map((_, index) => [index]);
+    if (imageIndexes.length >= 2 && imageIndexes.length <= MAX_PHOTOS_PER_BATCH) {
+      const dataUrls = imageIndexes.map((index) => `data:${allowed[index].resolvedContentType};base64,${allowed[index].buffer.toString('base64')}`);
+      const imageGroups = await groupPhotosWithAI(dataUrls, user_id);
+      groups = [
+        ...imageGroups.map((group) => group.map((i) => imageIndexes[i])),
+        ...allowed.flatMap((item, index) => (item.resolvedContentType.startsWith('image/') ? [] : [[index]])),
+      ];
+    }
+
+    for (const group of groups) {
+      const first = allowed[group[0]];
+      const attachmentPart = first.id;
       try {
-        const deterministicId = attachmentId
-          ? emailAttachmentReceiptId(email_id, attachmentId)
-          : null;
-        const docRef = deterministicId
-          ? db.collection('receipts').doc(deterministicId)
-          : db.collection('receipts').doc();
+        const deterministicId = emailAttachmentReceiptId(email_id, first.id);
+        const docRef = db.collection('receipts').doc(deterministicId);
         if ((await docRef.get()).exists) {
           results.push({
             success: false,
             duplicate: true,
-            filename,
+            filename: first.filename,
             receiptId: docRef.id,
             error: 'This email attachment was already processed',
           });
           continue;
         }
 
-        const attachmentInfo = attachmentsData.find((a) => a.id === attachmentId);
-        if (!attachmentInfo?.download_url) {
-          throw new Error('download_url not found for attachment');
-        }
-
-        const downloadResp = await fetch(attachmentInfo.download_url);
-        if (!downloadResp.ok) {
-          throw new Error(`download failed: ${downloadResp.status}`);
-        }
-
-        const arrayBuffer = await downloadResp.arrayBuffer();
-        const buf = Buffer.from(arrayBuffer);
-        const fileHash = hashFile(buf);
+        const pageHashes = group.map((index) => hashFile(allowed[index].buffer));
+        const fileHash = pageHashes.length === 1
+          ? pageHashes[0]
+          : crypto.createHash('sha256').update(pageHashes.join(':')).digest('hex');
         const exactDuplicate = await findExactFileDuplicate(user_id, fileHash);
         if (exactDuplicate) {
           await recordEmailAttachmentOutcome(user_id, email_id, attachmentPart, ACTIVITY_OUTCOMES.DUPLICATE, {
@@ -308,36 +393,28 @@ router.post('/resend', express.text({ type: '*/*' }), async (req, res) => {
           results.push({
             success: false,
             duplicate: true,
-            filename,
+            filename: first.filename,
             receiptId: exactDuplicate.id,
             error: 'This exact receipt file already exists',
           });
           continue;
         }
 
-        const resolvedContentType = resolveReceiptMediaType({
-          contentType: attachmentInfo.content_type || contentType,
-          filename,
-          buffer: buf,
-        });
-        if (!resolvedContentType || !isAllowedReceiptFileType(resolvedContentType, filename, buf)) {
-          await recordEmailAttachmentOutcome(user_id, email_id, attachmentPart, ACTIVITY_OUTCOMES.IGNORED, {
-            errorCode: 'EMAIL_DISALLOWED_FILE_TYPE',
-          });
-          results.push({ filename, success: false, error: 'Disallowed file type' });
-          continue;
-        }
-
         const timestamp = Date.now();
-        const safeFilename = sanitizeFilename(filename);
-        const pathname = `receipts/${user_id}/${timestamp}-${safeFilename}`;
-
-        await saveFile(pathname, buf, resolvedContentType);
+        const pathnames = [];
+        for (const index of group) {
+          const page = allowed[index];
+          const pathname = `receipts/${user_id}/${timestamp}-p${index}-${sanitizeFilename(page.filename)}`;
+          await saveFile(pathname, page.buffer, page.resolvedContentType);
+          pathnames.push(pathname);
+        }
+        const [pathname, ...extraPathnames] = pathnames;
 
         const pendingData = {
           user_id,
           image_pathname: pathname,
-          media_type: resolvedContentType,
+          extra_pathnames: extraPathnames,
+          media_type: first.resolvedContentType,
           vendor_name: null,
           total_amount: null,
           tags: [],
@@ -346,9 +423,8 @@ router.post('/resend', express.text({ type: '*/*' }), async (req, res) => {
           source: RECEIPT_SOURCES.EMAIL_UPLOAD,
           file_hash: fileHash,
           created_at: new Date().toISOString(),
-          // Helpful for idempotency/debugging later
           source_email_id: email_id,
-          source_attachment_id: attachmentId || null,
+          source_attachment_id: first.id || null,
           sender_email: fromAddress || null,
         };
 
@@ -357,20 +433,20 @@ router.post('/resend', express.text({ type: '*/*' }), async (req, res) => {
           receiptId: docRef.id,
         });
 
-        console.log('[inbound-email] created pending receipt:', docRef.id, { pathname, media_type: resolvedContentType });
+        console.log('[inbound-email] created pending receipt:', docRef.id, { pathname, pages: pathnames.length });
         results.push({
           success: true,
-          filename,
+          filename: first.filename,
           receiptId: docRef.id,
         });
       } catch (attErr) {
-        console.error('[inbound-email] failed to process attachment:', filename, attErr);
+        console.error('[inbound-email] failed to process attachment:', first.filename, attErr);
         await recordEmailAttachmentOutcome(user_id, email_id, attachmentPart, ACTIVITY_OUTCOMES.FAILED, {
           errorCode: 'EMAIL_ATTACHMENT_PROCESSING_FAILED',
         });
         results.push({
           success: false,
-          filename,
+          filename: first.filename,
           error: attErr instanceof Error ? attErr.message : String(attErr),
         });
       }

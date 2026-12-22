@@ -114,7 +114,7 @@ export function SignalKeywordInput({
         />
 
         {hasSuggestions && (
-          <div className="absolute top-full z-20 mt-1 w-full overflow-hidden rounded-md border bg-popover py-1 shadow-md">
+          <div className="absolute top-full z-20 mt-1 w-full overflow-hidden rounded-lg border bg-popover py-1">
             {matches.map((m) => {
               const Icon = m.type === "vendor" ? Store : m.type === "tag" ? Tag : FolderOpen
               return (
@@ -144,9 +144,9 @@ export function SignalKeywordInput({
               key={chipKey(chip)}
               className="flex max-w-full items-center gap-1 rounded-full border border-border bg-muted/40 py-1 pr-1.5 pl-3 text-sm"
             >
-              {chip.exclude && <span className="text-muted-foreground">not</span>}
-              {chip.kind === "tag" && <Tag className="size-3.5 text-muted-foreground" />}
-              {chip.kind === "group" && <FolderOpen className="size-3.5 text-muted-foreground" />}
+              {chip.exclude && <span className="shrink-0 text-muted-foreground">not</span>}
+              {chip.kind === "tag" && <Tag className="size-3.5 shrink-0 text-muted-foreground" />}
+              {chip.kind === "group" && <FolderOpen className="size-3.5 shrink-0 text-muted-foreground" />}
               <span className="truncate">{chip.value}</span>
               <button
                 type="button"

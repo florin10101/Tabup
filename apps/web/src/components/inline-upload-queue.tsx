@@ -1,6 +1,6 @@
 
-import { useState, useEffect, useMemo } from "react"
-import { Loader2, CheckCircle2, AlertCircle, X, ImageIcon, Copy, FileText } from "lucide-react"
+import { useState, useEffect, useMemo, useRef } from "react"
+import { Loader2, CheckCircle2, AlertCircle, X, ImageIcon, Copy, FileText, Sparkles } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
   ResponsiveDialog,
@@ -51,6 +51,7 @@ interface DisplayItem {
 
 interface InlineUploadQueueProps {
   items: UploadItem[]
+  analyzingCount?: number
   processingReceipts?: ProcessingReceipt[]
   onDismiss: (id: string) => void
   onClearCompleted: () => void
@@ -90,9 +91,10 @@ function QueueThumb({ item, iconClassName }: { item: DisplayItem; iconClassName:
   )
 }
 
-export function InlineUploadQueue({ items, processingReceipts = [], onDismiss, onClearCompleted, onAbort, onDuplicateClick, onDeleteReceipt }: InlineUploadQueueProps) {
+export function InlineUploadQueue({ items, analyzingCount = 0, processingReceipts = [], onDismiss, onClearCompleted, onAbort, onDuplicateClick, onDeleteReceipt }: InlineUploadQueueProps) {
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [isVisible, setIsVisible] = useState(() => items.length > 0 || processingReceipts.length > 0)
+  const [isVisible, setIsVisible] = useState(() => items.length > 0 || processingReceipts.length > 0 || analyzingCount > 0)
+  const cardShownAtRef = useRef(0)
 
   // Merge local uploads with remote processing receipts
   const displayItems = useMemo((): DisplayItem[] => {
@@ -162,15 +164,20 @@ export function InlineUploadQueue({ items, processingReceipts = [], onDismiss, o
     return [...localItems, ...remoteItems]
   }, [items, processingReceipts])
   
+  const isAnalyzing = analyzingCount > 0
   const processingCount = displayItems.filter(i => 
     i.status === "pending" || i.status === "converting" || i.status === "processing" || i.status === "saving"
-  ).length
+  ).length + (isAnalyzing ? 1 : 0)
   
   const errorCount = displayItems.filter(i => i.status === "error").length
   const duplicateCount = displayItems.filter(i => i.status === "duplicate").length
   const doneCount = displayItems.filter(i => i.status === "done").length
-  const hasItems = displayItems.length > 0
+  const hasItems = displayItems.length > 0 || isAnalyzing
   const allFinished = hasItems && processingCount === 0
+
+  useEffect(() => {
+    if (hasItems) cardShownAtRef.current = Date.now()
+  }, [hasItems])
 
   // Auto-show when items arrive, auto-hide when all done (with delay)
   useEffect(() => {
@@ -189,16 +196,22 @@ export function InlineUploadQueue({ items, processingReceipts = [], onDismiss, o
       setIsVisible(true)
     } else if (!hasItems) {
       setIsVisible(false)
+      setIsModalOpen(false)
     }
   }, [hasItems, processingCount, allFinished, errorCount, duplicateCount, doneCount, onClearCompleted])
 
-  if (!isVisible || !hasItems) return null
+  const showImmediately = hasItems && processingCount > 0
+  if (!(isVisible || showImmediately) || !hasItems) return null
 
   // Status text
   const statusText = (() => {
     const parts = []
-    if (processingCount > 0) {
-      parts.push(`${processingCount} processing`)
+    if (isAnalyzing) {
+      parts.push(`Analyzing ${analyzingCount} photo${analyzingCount > 1 ? 's' : ''}`)
+    }
+    const itemProcessingCount = processingCount - (isAnalyzing ? 1 : 0)
+    if (itemProcessingCount > 0) {
+      parts.push(`${itemProcessingCount} processing`)
     }
     if (duplicateCount > 0) {
       parts.push(`${duplicateCount} duplicate${duplicateCount > 1 ? 's' : ''}`)
@@ -252,11 +265,20 @@ export function InlineUploadQueue({ items, processingReceipts = [], onDismiss, o
     <>
       {/* Collapsed bar - always visible, opens modal on click */}
       <button
-        onClick={() => setIsModalOpen(true)}
+        onClick={() => {
+          // Ignore the click that triggered the upload if it lands on the card as it appears under the pointer
+          if (Date.now() - cardShownAtRef.current < 600) return
+          setIsModalOpen(true)
+        }}
         className="mb-3 flex w-full items-center gap-3 rounded-2xl border bg-card p-3 text-left transition-colors hover:bg-muted/50"
       >
         {/* Stacked thumbnails */}
         <div className="relative flex h-10 w-14 flex-shrink-0 items-center justify-center">
+          {displayItems.length === 0 && isAnalyzing && (
+            <div className="absolute left-0 flex size-9 items-center justify-center overflow-hidden rounded-lg border-2 border-card bg-primary/10 shadow-sm">
+              <Sparkles className="size-4 animate-pulse text-primary" />
+            </div>
+          )}
           {displayItems.slice(0, 3).map((item, i) => (
             <div
               key={item.id}
@@ -308,6 +330,22 @@ export function InlineUploadQueue({ items, processingReceipts = [], onDismiss, o
           
           <ResponsiveDialogBody>
             <div className="space-y-2">
+              {isAnalyzing && (
+                <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3" role="status" aria-live="polite">
+                  <div className="flex size-12 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                    <Sparkles className="size-5 animate-pulse text-primary" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      Analyzing {analyzingCount} photo{analyzingCount > 1 ? 's' : ''}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Checking which photos belong to the same expense
+                    </p>
+                  </div>
+                  <Loader2 className="size-5 flex-shrink-0 animate-spin text-muted-foreground" />
+                </div>
+              )}
               {displayItems.map((item) => {
                 const { stages, stageIndex } = getStageInfo(item.status)
                 const isInProgress = item.status !== "done" && item.status !== "error" && item.status !== "duplicate"

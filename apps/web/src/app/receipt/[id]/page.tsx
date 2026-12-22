@@ -47,6 +47,7 @@ import { ExpenseTagsDialog } from "@/components/monitors/expense-tags-dialog"
 import { ExpenseGroupDialog } from "@/components/monitors/expense-group-dialog"
 import { rankTagSuggestions, type TaggedExpense } from "@/lib/monitors/tag-suggestions"
 import { useAssistantContext, useReportFooterInset } from "@/lib/assistant/assistant-provider"
+import { useScrollEdges } from "@/hooks/use-scroll-edges"
 import { subscribeToReceiptChanges } from "@/lib/assistant/receipt-sync"
 import { cn } from "@/lib/utils"
 
@@ -181,9 +182,7 @@ export function ReceiptDetail({
   const duplicateId = searchParams.get('duplicateId') || id
   const navigate = useNavigate()
   const exit = () => (onClose ? onClose() : navigate('/'))
-  // Embedded side panel uses a fixed preview. Full page matches the vibe-coded
-  // viewer: a sticky card that leaves room for the header, footer, and page padding.
-  const previewHeight = embedded ? '55vh' : 'calc(100vh - 170px)'
+  const [scrollAreaHeight, setScrollAreaHeight] = useState(0)
 
   const [receipt, setReceipt] = useState<ReceiptRecord | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -242,6 +241,18 @@ export function ReceiptDetail({
   // Report this page's own footer height so the floating assistant/add FABs
   // float above it instead of overlapping it.
   const footerRef = useReportFooterInset()
+  const scrollEdges = useScrollEdges()
+  // Embedded side panel uses a fixed preview. Full page sizes the preview to the
+  // scroll area minus 16px top/bottom padding and the preview frame's 2px border.
+  const previewHeight = embedded ? '55vh' : scrollAreaHeight ? `${scrollAreaHeight - 34}px` : 'calc(100dvh - 99px)'
+  useEffect(() => {
+    const el = scrollEdges.ref.current
+    if (!el) return
+    const observer = new ResizeObserver(() => setScrollAreaHeight(el.clientHeight))
+    observer.observe(el)
+    setScrollAreaHeight(el.clientHeight)
+    return () => observer.disconnect()
+  }, [scrollEdges.ref, isLoading, receipt])
   const { assistant } = useAssistantContext()
   const openAssistant = () => {
     assistant.changeOpen(true)
@@ -1032,30 +1043,33 @@ export function ReceiptDetail({
           className="fixed inset-0 z-50 flex flex-col bg-background"
           style={{
             paddingTop: 'env(safe-area-inset-top)',
-            paddingBottom: 'env(safe-area-inset-bottom)',
+            paddingBottom: 'var(--safe-bottom)',
           }}
         >
-          <div className="flex items-center justify-end p-4">
-            <NativeSlot id="receipt.viewer.map.close" group="receipt.viewer.header.trailing" label="Close" symbol="xmark" onPress={() => setIsImageFullscreen(false)}>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsImageFullscreen(false)}
-                aria-label="Close fullscreen"
-              >
-                <X className="size-4" />
-              </Button>
-            </NativeSlot>
-          </div>
-          <div className="relative isolate mx-4 mb-8 min-h-0 flex-1 overflow-hidden rounded-lg border border-border">
-            <MileageMap
-              fromAddress={tripFrom}
-              toAddress={tripTo}
-              fromCoords={fromCoords}
-              toCoords={toCoords}
-              mileage={computedMileage}
-              encodedPolyline={calculatedRoute?.encodedPolyline}
-            />
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-end gap-1 px-4 py-3">
+              <NativeSlot id="receipt.viewer.map.close" group="receipt.viewer.header.trailing" label="Close" symbol="xmark" onPress={() => setIsImageFullscreen(false)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="pointer-events-auto rounded-full bg-background/70 backdrop-blur-sm"
+                  onClick={() => setIsImageFullscreen(false)}
+                  aria-label="Close fullscreen"
+                >
+                  <X className="size-4" />
+                </Button>
+              </NativeSlot>
+            </div>
+            <div className="relative isolate mx-4 mb-8 mt-14 min-h-0 flex-1 overflow-hidden rounded-lg border border-border">
+              <MileageMap
+                fromAddress={tripFrom}
+                toAddress={tripTo}
+                fromCoords={fromCoords}
+                toCoords={toCoords}
+                mileage={computedMileage}
+                encodedPolyline={calculatedRoute?.encodedPolyline}
+              />
+            </div>
           </div>
         </div>
       )}
@@ -1066,16 +1080,18 @@ export function ReceiptDetail({
           className="fixed inset-0 z-50 flex flex-col bg-background"
           style={{
             paddingTop: 'env(safe-area-inset-top)',
-            paddingBottom: 'env(safe-area-inset-bottom)',
+            paddingBottom: 'var(--safe-bottom)',
           }}
         >
+          <div className="relative flex min-h-0 flex-1 flex-col">
           {/* Header with download (left) and close (right) buttons */}
-          <div className="flex items-center justify-between gap-1 p-4">
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-1 px-4 py-3">
             {hasDownloadableFile && (
               <NativeSlot id="receipt.viewer.download" group="receipt.viewer.header.leading" label="Download" symbol="arrow.down.circle" disabled={isDownloading} onPress={handleDownload}>
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="pointer-events-auto rounded-full bg-background/70 backdrop-blur-sm"
                   onClick={handleDownload}
                   disabled={isDownloading}
                   title="Download"
@@ -1089,7 +1105,7 @@ export function ReceiptDetail({
               <Button
                 variant="ghost"
                 size="icon"
-                className="ml-auto"
+                className="pointer-events-auto ml-auto rounded-full bg-background/70 backdrop-blur-sm"
                 onClick={() => setIsImageFullscreen(false)}
                 aria-label="Close fullscreen"
               >
@@ -1099,13 +1115,13 @@ export function ReceiptDetail({
           </div>
 
           {isHtmlEmailReceipt(receipt) ? (
-            <EmailPreviewFrame html={getReceiptEmailPreviewHtml(receipt)} className="flex-1 w-full bg-white" />
+            <EmailPreviewFrame html={getReceiptEmailPreviewHtml(receipt)} className="mt-14 flex-1 w-full bg-white" />
           ) : isPdfFile(receipt.image_pathname) ? (
             /* PDF file - use PdfViewer */
             <PdfViewer
               pdfUrl={getImageUrl(receipt.image_pathname)}
               downloadFileName={receipt.source === 'email-entry' ? 'email-receipt.pdf' : 'receipt.pdf'}
-              className="flex-1"
+              className="mt-14 flex-1"
               fullHeight
               showControls
               slotGroup="viewer.controls"
@@ -1115,7 +1131,7 @@ export function ReceiptDetail({
               {/* Zoomable image container */}
               <div 
                 ref={zoomContainerRef}
-                className="flex flex-1 items-center justify-center overflow-hidden px-4 pb-8 touch-none"
+                className="flex h-full items-center justify-center overflow-hidden px-4 pb-8 pt-14 touch-none"
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
@@ -1184,13 +1200,11 @@ export function ReceiptDetail({
               </NativeSlotGroup>
             </>
           )}
+          </div>
         </div>
       )}
 
-      {/* One scroll region: the header sticks to the top, and on desktop the preview
-          sticks just under it while the form scrolls with the page. */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <header className="sticky top-0 z-10 border-b bg-background pt-[env(safe-area-inset-top)]">
+      <header className={`z-10 shrink-0 border-b bg-background pt-[env(safe-area-inset-top)] transition-colors duration-150 ${scrollEdges.top ? 'border-border' : 'border-transparent'}`}>
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
             {embedded ? (
               <span className="px-2 text-sm font-medium text-foreground">Expense</span>
@@ -1234,14 +1248,15 @@ export function ReceiptDetail({
           </div>
         </header>
 
-        <div className="mx-auto max-w-6xl px-4 py-6">
-        <div className={embedded ? 'grid gap-6' : 'grid gap-8 lg:grid-cols-2'}>
+      <div ref={scrollEdges.ref} onScroll={scrollEdges.onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto max-w-6xl px-4 py-4">
+        <div className={embedded ? 'grid gap-6' : 'grid gap-4 lg:grid-cols-2 lg:gap-x-6'}>
           {/* Image / Mileage Map */}
           <div
             className={
               embedded
                 ? 'relative overflow-hidden rounded-xl border bg-muted/30'
-                : 'hidden overflow-hidden rounded-xl border bg-muted/30 lg:block lg:sticky lg:top-[85px] lg:self-start'
+                : 'hidden overflow-hidden rounded-xl border bg-muted/30 lg:block lg:sticky lg:top-4 lg:self-start'
             }
           >
             {hasDownloadableFile && (isHtmlEmailReceipt(receipt) || isPdfFile(currentPagePathname)) && (
@@ -1818,8 +1833,8 @@ export function ReceiptDetail({
       </div>{/* end flex-1 scroll */}
 
       {/* Footer - real flex child, so it's confined to this column even when the assistant rail is open */}
-      <div ref={embedded ? undefined : footerRef} className="shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:pb-0">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+      <div ref={embedded ? undefined : footerRef} className={`shrink-0 border-t bg-background transition-colors duration-150 ${scrollEdges.bottom ? 'border-border' : 'border-transparent'}`}>
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 pb-[calc(0.75rem+var(--safe-bottom))] pt-3 md:pb-3">
           <NativeSlot
             enabled={!embedded && !isImageFullscreen}
             id="receipt.delete"

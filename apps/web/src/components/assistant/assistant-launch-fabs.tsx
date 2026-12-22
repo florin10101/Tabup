@@ -52,14 +52,14 @@ export function AssistantLaunchFabs({
     setTimeout(() => textareaRef.current?.focus(), 50)
   }
 
-  const bottomOffset = `calc(max(0.75rem, env(safe-area-inset-bottom)) + ${footerInset}px)`
-  const mobileBottomOffset = `calc(${bottomOffset} + 0.375rem)`
+  const bottomOffset = `calc(1rem + ${footerInset}px)`
+  const mobileBottomOffset = `calc(${bottomOffset} + var(--safe-bottom))`
 
   return (
     <>
       {/* Desktop: original stacked circles, right-anchored. */}
       <div
-        className={`fixed right-4 bottom-0 z-50 hidden flex-col items-center gap-2.5 pb-(--bottom-offset) transition-[padding-bottom] duration-200 ease-in-out sm:right-5 md:pb-[calc(var(--bottom-offset)+0.625rem)] ${desktopHidden ? 'md:hidden' : 'md:flex'}`}
+        className={`fixed right-4 bottom-0 z-50 hidden flex-col items-center gap-2.5 pb-(--bottom-offset) transition-[padding-bottom] duration-200 ease-in-out sm:right-5 md:pb-[calc(var(--bottom-offset)+0.25rem)] ${desktopHidden ? 'md:hidden' : 'md:flex'}`}
         style={{ "--bottom-offset": bottomOffset } as CSSProperties}
       >
         {onSearch && (

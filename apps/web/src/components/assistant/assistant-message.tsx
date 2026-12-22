@@ -560,25 +560,28 @@ export function AssistantMessage({ message }: { message: AssistantChatMessage })
     return (
       <div className="flex flex-col items-end gap-1.5">
         {attachments.length > 0 && (
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex max-w-[85%] flex-wrap justify-end gap-2">
             {attachments.map((attachment, index) => (
               <div
                 key={attachment.id || `${attachment.filename || 'file'}-${index}`}
-                className="relative flex h-14 w-14 overflow-hidden rounded-xl border border-border"
+                className="flex w-24 flex-col gap-1 overflow-hidden rounded-lg border border-border"
               >
                 {attachment.mediaType?.startsWith('image/') && attachment.url ? (
                   <img
                     src={attachment.url}
                     alt={attachment.filename || attachment.name || 'Attachment'}
-                    className="h-full w-full object-cover"
+                    className="h-20 w-full object-cover"
                   />
                 ) : attachment.mediaType === 'application/pdf' && attachment.url ? (
-                  <PdfThumbnail url={attachment.url} className="h-full w-full" iconClassName="size-5" />
+                  <PdfThumbnail url={attachment.url} className="h-20 w-full" iconClassName="size-5" />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-muted">
+                  <div className="flex h-20 w-full items-center justify-center bg-muted">
                     <FileText className="size-5 text-muted-foreground" />
                   </div>
                 )}
+                <span className="truncate px-1 pb-1 text-[10px] text-muted-foreground">
+                  {attachment.filename || attachment.name || 'Attachment'}
+                </span>
               </div>
             ))}
           </div>

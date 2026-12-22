@@ -13,7 +13,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Plus, X } from "lucide-react"
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, XAxis, YAxis } from "recharts"
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Rectangle, XAxis, YAxis } from "recharts"
 import { Button } from "@/components/ui/button"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -97,6 +97,43 @@ function ChartCard({
   const tickInterval = trend.points.length > 10 ? Math.ceil(trend.points.length / 7) - 1 : 0
   const chartConfig: ChartConfig = { value: { label: CHART_LABELS[metric], color: CHART_COLORS[metric] } }
 
+  // Returns net against spend, so a bucket's bar shows the kept spend in solid
+  // color with the returned amount stacked above it in a lighter tint. When a
+  // bucket nets to zero or below (returns only, or returns exceed purchases)
+  // there is no kept spend, so the bar is just the returned amount.
+  const hasReturns = metric === "spend" && trend.points.some((point) => point.returned > 0)
+  const stackedData = trend.points.map((point) => {
+    const net = point.value ?? 0
+    const kept = Math.max(net, 0)
+    const returnedPart = net > 0 ? Math.max(point.purchased - net, 0) : point.returned
+    return { ...point, kept, returnedPart: Number(returnedPart.toFixed(2)) }
+  })
+
+  const returnsTooltip = (
+    <ChartTooltip
+      cursor={false}
+      content={({ active, payload }) => {
+        const point = active ? (payload?.[0]?.payload as (typeof stackedData)[number] | undefined) : undefined
+        if (!point) return null
+        return (
+          <div className="grid min-w-[8rem] gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl">
+            <div className="font-medium">{point.label}</div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted-foreground">Spend</span>
+              <span className="font-mono font-medium tabular-nums">{money(point.value ?? 0)}</span>
+            </div>
+            {point.returned > 0 ? (
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-muted-foreground">Returned</span>
+                <span className="font-mono font-medium tabular-nums">-{money(point.returned)}</span>
+              </div>
+            ) : null}
+          </div>
+        )
+      }}
+    />
+  )
+
   function handleChartClick(state: { activeTooltipIndex?: number } | null) {
     const index = state?.activeTooltipIndex
     const point = typeof index === "number" ? trend.points[index] : undefined
@@ -168,6 +205,23 @@ function ChartCard({
         </p>
       ) : null}
 
+      {hasData && hasReturns ? (
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="size-2.5 rounded-sm" style={{ backgroundColor: CHART_COLORS[metric] }} />
+            Spend
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="size-2.5 rounded-sm"
+              style={{ backgroundColor: CHART_COLORS[metric], opacity: 0.3 }}
+            />
+            Returned
+          </span>
+        </div>
+      ) : null}
+
       {!hasData ? (
         <div className="flex h-40 items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground">
           No data in this range
@@ -213,6 +267,61 @@ function ChartCard({
                 connectNulls
               />
             </LineChart>
+          ) : hasReturns ? (
+            <BarChart
+              data={stackedData}
+              margin={{ left: 0, right: 4, top: 4 }}
+              barCategoryGap="6%"
+              onClick={handleChartClick}
+            >
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+              {xAxis}
+              {yAxis}
+              {returnsTooltip}
+              <Bar
+                isAnimationActive={false}
+                dataKey="kept"
+                stackId="spend"
+                fill="var(--color-value)"
+                maxBarSize={28}
+                shape={(props: {
+                  x?: number
+                  y?: number
+                  width?: number
+                  height?: number
+                  fill?: string
+                  fillOpacity?: number
+                  payload?: { returnedPart: number }
+                }) => (
+                  <Rectangle
+                    x={props.x}
+                    y={props.y}
+                    width={props.width}
+                    height={props.height}
+                    fill={props.fill}
+                    fillOpacity={props.fillOpacity}
+                    radius={props.payload && props.payload.returnedPart > 0 ? 0 : [3, 3, 0, 0]}
+                  />
+                )}
+              >
+                {stackedData.map((point) => (
+                  <Cell
+                    key={point.key}
+                    fill="var(--color-value)"
+                    fillOpacity={selectedKey && point.key !== selectedKey ? 0.3 : 1}
+                  />
+                ))}
+              </Bar>
+              <Bar isAnimationActive={false} dataKey="returnedPart" stackId="spend" fill="var(--color-value)" maxBarSize={28} radius={[3, 3, 0, 0]}>
+                {stackedData.map((point) => (
+                  <Cell
+                    key={point.key}
+                    fill="var(--color-value)"
+                    fillOpacity={selectedKey && point.key !== selectedKey ? 0.1 : 0.3}
+                  />
+                ))}
+              </Bar>
+            </BarChart>
           ) : (
             <BarChart
               data={trend.points}

@@ -48,31 +48,49 @@ export function FloatingSearchBar({
     }
   }, [open])
 
-  // Close on an outside click while allowing the click to reach its target.
-  // This is important because the filtered receipt/signal results sit behind
-  // the floating pill and must remain clickable. Only the launcher toggle is
-  // suppressed, otherwise its own handler would immediately reopen search.
+  const suppressNextClickRef = useRef(false)
+  const hasQueryRef = useRef(false)
+  hasQueryRef.current = query.trim().length > 0
+
+  // Empty-query outside taps only dismiss search. The matching click is
+  // swallowed so it never also activates whatever sat underneath.
   useEffect(() => {
     const handleClickCapture = (e: MouseEvent) => {
-      if (!open || !containerRef.current || containerRef.current.contains(e.target as Node)) return
-
-      const target = e.target instanceof Element ? e.target : null
-      if (target?.closest('[data-receipt-search-toggle]')) {
+      if (suppressNextClickRef.current) {
+        suppressNextClickRef.current = false
         e.preventDefault()
         e.stopPropagation()
       }
-      onClose()
     }
     document.addEventListener("click", handleClickCapture, true)
     return () => document.removeEventListener("click", handleClickCapture, true)
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node
+      // Once something is typed, outside taps behave like normal clicks.
+      if (hasQueryRef.current) {
+        if (containerRef.current && !containerRef.current.contains(target)) onClose()
+        return
+      }
+      if (containerRef.current && !containerRef.current.contains(target)) {
+        suppressNextClickRef.current = true
+        e.preventDefault()
+        onClose()
+      }
+    }
+    document.addEventListener("pointerdown", handlePointerDown, true)
+    return () => document.removeEventListener("pointerdown", handlePointerDown, true)
   }, [open, onClose])
 
-  const bottomOffset = `calc(max(0.75rem, env(safe-area-inset-bottom)) + ${footerInset}px)`
+  const bottomOffset = `calc(1rem + ${footerInset}px + var(--safe-bottom))`
 
   return (
     <div
       data-floating-search-bar
-      className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[calc(var(--bottom-offset)+0.375rem)] transition-[padding-bottom] duration-200 ease-in-out md:pb-[calc(var(--bottom-offset)+0.625rem)]"
+      className="fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-(--bottom-offset) transition-[padding-bottom] duration-200 ease-in-out md:pb-[calc(var(--bottom-offset)+0.25rem)]"
       style={{ "--bottom-offset": bottomOffset, pointerEvents: open ? "auto" : "none" } as CSSProperties}
       aria-hidden={!open}
     >

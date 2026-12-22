@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { onAuthStateChanged } from "firebase/auth"
 import { toast } from "sonner"
 import type { DateRange } from "react-day-picker"
-import { ArrowLeft, Bell, Sparkles, PenLine, Plus, Trash2, X, CalendarRange } from "lucide-react"
+import { ArrowLeft, Bell, Sparkles, Pencil, Plus, Trash2, X, CalendarRange } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { NativeSlot } from "@/components/native/native-slot"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { auth } from "@/lib/firebase"
 import { useAssistantContext, useReportFooterInset } from "@/lib/assistant/assistant-provider"
+import { useScrollEdges } from "@/hooks/use-scroll-edges"
 import { useUpdatingSignalIds } from "@/lib/monitors/pending-signals"
 import { useMonitorReceipts, deleteMonitorRequest, updateMonitorRequest, revalidateMonitors, setMonitorConfigInCache, type MonitorReceiptsRange, type ObjectiveReceipt } from "@/lib/monitors/use-monitors"
 import { SpendAlertStrip } from "@/components/monitors/spend-alert-strip"
@@ -29,14 +30,6 @@ import { ManualSignalEditor } from "@/components/monitors/manual-signal-editor"
 import { ReturnWindowCard } from "@/components/monitors/return-window-card"
 import { ReceiptDetail } from "../../receipt/[id]/page"
 
-function readSafeAreaTop() {
-  const probe = document.createElement('div')
-  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top)'
-  document.documentElement.appendChild(probe)
-  const height = probe.getBoundingClientRect().height
-  probe.remove()
-  return height
-}
 import { ExpenseSummary } from "@/components/monitors/expense-summary"
 import { ReturnInstructions } from "@/components/monitors/return-instructions"
 import { SignalReferences } from "@/components/monitors/signal-references"
@@ -123,24 +116,21 @@ export default function SignalDetailPage() {
   // A day/week/month picked on the chart narrows the expense list below it.
   const [bucket, setBucket] = useState<TrendBucket | null>(null)
 
-  // The range bar pins under the page header; a hairline appears once content
-  // scrolls beneath it. A zero-height sentinel just above the bar tells us when
-  // it has left the viewport area below the header. The header is 61px from
-  // `sm` up, but 69px on mobile where icon buttons get a 44px touch target.
+  // The range bar pins at the top of the page scroller, just below the header.
+  // A hairline appears once content scrolls beneath it.
   const [rangeSentinel, setRangeSentinel] = useState<HTMLDivElement | null>(null)
   const [isRangeStuck, setIsRangeStuck] = useState(false)
+  const scrollEdges = useScrollEdges()
   useEffect(() => {
     if (!rangeSentinel) return
-    const safeTop = readSafeAreaTop()
-    const headerHeight = (window.matchMedia("(min-width: 640px)").matches ? 61 : 69) + safeTop
-    const threshold = headerHeight + 7
+    const root = scrollEdges.ref.current
     const observer = new IntersectionObserver(
-      ([entry]) => setIsRangeStuck(!entry.isIntersecting && entry.boundingClientRect.top < threshold),
-      { rootMargin: `-${threshold}px 0px 0px 0px`, threshold: 0 },
+      ([entry]) => setIsRangeStuck(!entry.isIntersecting && entry.boundingClientRect.top < (root?.getBoundingClientRect().top ?? 0) + 8),
+      { root: root ?? undefined, rootMargin: "-1px 0px 0px 0px", threshold: 0 },
     )
     observer.observe(rangeSentinel)
     return () => observer.disconnect()
-  }, [rangeSentinel])
+  }, [rangeSentinel, scrollEdges.ref])
 
   // Reset the temporary span whenever the user navigates to a different signal.
   useEffect(() => {
@@ -321,9 +311,7 @@ export default function SignalDetailPage() {
         </aside>
       )}
     <main className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {/* Header - mirrors the receipt detail page: sticky, hairline border, back on the left */}
-        <header className="sticky top-0 z-10 border-b bg-background pt-[env(safe-area-inset-top)]">
+      <header className={`z-10 shrink-0 border-b bg-background pt-[env(safe-area-inset-top)] transition-colors duration-150 ${scrollEdges.top ? 'border-border' : 'border-transparent'}`}>
           <div className="mx-auto flex max-w-3xl items-center px-4 py-3">
             <NativeSlot id="signal.back" group="signal.header.leading" label="Back" symbol="chevron.left" onPress={() => navigate("/?tab=signals")}>
               <Button variant="ghost" size="icon" onClick={() => navigate("/?tab=signals")} aria-label="Back">
@@ -341,8 +329,9 @@ export default function SignalDetailPage() {
           </div>
         </header>
 
+      <div ref={scrollEdges.ref} onScroll={scrollEdges.onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {/* Content */}
-        <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
+        <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-4">
         {isBudget ? (
           <>
             {/* Spend alert - read-only card at the top; managed from the signal editor */}
@@ -373,7 +362,7 @@ export default function SignalDetailPage() {
                 signal's saved recurring period. */}
             <div className="flex flex-col gap-4">
               <div ref={setRangeSentinel} aria-hidden className="relative top-2 -mb-px h-px" />
-              <div className="sticky top-[calc(69px+env(safe-area-inset-top))] z-[5] -mt-2 bg-background py-2 sm:top-[calc(61px+env(safe-area-inset-top))]">
+              <div className="sticky top-0 z-[5] -mt-2 bg-background py-2">
                 <div
                   aria-hidden
                   className={`pointer-events-none absolute -inset-x-4 bottom-0 h-px bg-border transition-opacity ${
@@ -519,8 +508,8 @@ export default function SignalDetailPage() {
       </div>
 
       {/* Footer - real flex child, so it's confined to this column even when the assistant rail is open */}
-      <div ref={footerRef} className="shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:pb-0">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
+      <div ref={footerRef} className={`shrink-0 border-t bg-background transition-colors duration-150 ${scrollEdges.bottom ? 'border-border' : 'border-transparent'}`}>
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 pb-[calc(0.75rem+var(--safe-bottom))] pt-3 md:pb-3">
           <NativeSlot
             id="signal.delete"
             group="signal.footer.leading"
@@ -578,7 +567,7 @@ export default function SignalDetailPage() {
                 disabled={isBusy}
                 title="Edit signal"
               >
-                <PenLine className="size-4" />
+                <Pencil className="size-4" />
                 <span className="sr-only">Edit signal</span>
               </Button>
             </NativeSlot>

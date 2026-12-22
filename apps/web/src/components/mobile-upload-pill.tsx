@@ -26,7 +26,7 @@ export function MobileUploadPill({ uploadQueue, onDismiss }: MobileUploadPillPro
   const hasErrors = errorCount > 0
 
   return (
-    <div className="fixed right-3 z-50 flex flex-col items-end gap-2 pointer-events-auto md:hidden" style={{ bottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
+    <div className="fixed right-3 z-50 flex flex-col items-end gap-2 pointer-events-auto md:hidden" style={{ bottom: 'calc(1rem + var(--safe-bottom))' }}>
       {/* Expanded popover */}
       {expanded && (
         <div className="w-72 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-200">

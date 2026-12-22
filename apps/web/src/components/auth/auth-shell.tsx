@@ -68,16 +68,31 @@ function BrandLogo({ className }: { className?: string }) {
  * Full-screen dark layer that sits behind the auth UI. The `dark` class is scoped
  * to this layer, so the auth surfaces rendered after it keep the light theme.
  */
-function AuthBackdrop({ showBrand, drawerHeight = 0 }: { showBrand?: boolean; drawerHeight?: number }) {
+const MIN_SPACE_FOR_BRAND = 120
+
+function AuthBackdrop({
+  showBrand,
+  drawerHeight = 0,
+  brandVisible = true,
+}: {
+  showBrand?: boolean
+  drawerHeight?: number
+  brandVisible?: boolean
+}) {
   return (
     <div className="dark pointer-events-none fixed inset-0 isolate bg-background text-foreground [color-scheme:dark]">
       <DotField />
       {showBrand && (
         <div
-          className="absolute inset-x-0 top-0 flex items-center justify-center transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
-          style={{ height: `calc(100% - ${drawerHeight}px)` }}
+          className="absolute inset-x-0 top-0 flex items-center justify-center overflow-hidden transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          style={{ height: `max(0px, calc(100% - ${drawerHeight}px))` }}
         >
-          <BrandLogo className="size-16 dark:invert" />
+          <BrandLogo
+            className={cn(
+              'size-16 transition-[opacity,scale] duration-200 dark:invert',
+              brandVisible ? 'opacity-100' : 'scale-90 opacity-0',
+            )}
+          />
         </div>
       )}
     </div>
@@ -134,7 +149,11 @@ export function AuthShell({ title, mobileTitle, description, icon, children, foo
 
   return (
     <div className="fixed inset-0 overflow-y-auto">
-      <AuthBackdrop showBrand={isDesktop === false} drawerHeight={drawerHeight + keyboardInset} />
+      <AuthBackdrop
+        showBrand={isDesktop === false}
+        drawerHeight={drawerHeight + keyboardInset}
+        brandVisible={viewportHeight === 0 || viewportHeight - drawerHeight >= MIN_SPACE_FOR_BRAND}
+      />
 
       {isDesktop && (
         <div className="relative flex min-h-full items-center justify-center p-10">
@@ -172,7 +191,7 @@ export function AuthShell({ title, mobileTitle, description, icon, children, foo
             className="max-h-[90dvh] rounded-t-3xl bg-background text-foreground outline-none [transition:transform_0.5s_cubic-bezier(0.32,0.72,0,1),bottom_0.3s_cubic-bezier(0.32,0.72,0,1),max-height_0.3s_cubic-bezier(0.32,0.72,0,1),padding-bottom_0.3s_cubic-bezier(0.32,0.72,0,1)]"
             style={{
               bottom: keyboardInset,
-              paddingBottom: keyboardInset > 0 ? 0 : 'env(safe-area-inset-bottom)',
+              paddingBottom: keyboardInset > 0 ? 0 : 'var(--safe-bottom)',
               ...(keyboardInset > 0 && viewportHeight > 0 ? { maxHeight: viewportHeight * 0.9 } : null),
             }}
           >

@@ -17,6 +17,8 @@ const {
 const { receiptSchema, taxFieldsFromParsed } = require('../utils/receipt-schema');
 const { runPostReceiptMonitorHooks } = require('../services/monitors/sweep');
 const { generateTrackedObject } = require('../services/ai-usage');
+const { checkScanCapacity, consumeUsage } = require('../services/billing/entitlements');
+const { reconcileExtraction } = require('../utils/receipt-reconciliation');
 
 const router = express.Router();
 
@@ -155,10 +157,15 @@ router.post('/', requireAuth, multipart.single('file'), async (req, res) => {
       });
     }
 
+    const capacity = await checkScanCapacity(uid);
+    if (!capacity.allowed) return res.status(402).json(capacity.payload);
+
     let processedOutput = null;
 
     // If OpenAI API key is available, run AI extraction
     if (process.env.OPENAI_API_KEY && base64Content) {
+      const reservation = await consumeUsage(uid, 'ai_scan');
+      if (!reservation.allowed) return res.status(402).json(reservation.payload);
       try {
         const { createOpenAI } = await import('@ai-sdk/openai');
 
@@ -171,14 +178,24 @@ router.post('/', requireAuth, multipart.single('file'), async (req, res) => {
           fileBuffer,
         });
 
-        const { object } = await generateTrackedObject({
-          userId: uid,
-          feature: 'receipt_extraction',
-          modelId,
-          model: openai(modelId),
-          schema: receiptSchema,
-          messages: [{ role: 'user', content: messageContent }],
-        });
+        const extractOnce = async (thinkingLevel, abortSignal) => {
+          const { object } = await generateTrackedObject({
+            userId: uid,
+            feature: 'receipt_extraction',
+            modelId,
+            model: openai(modelId),
+            schema: receiptSchema,
+            messages: [{ role: 'user', content: messageContent }],
+            abortSignal,
+            providerOptions: { openai: { reasoningEffort: thinkingLevel } },
+          });
+          return object;
+        };
+
+        const object = await reconcileExtraction(
+          await extractOnce('low'),
+          (abortSignal) => extractOnce('high', abortSignal),
+        );
 
         if (object) {
           processedOutput = {
@@ -188,6 +205,7 @@ router.post('/', requireAuth, multipart.single('file'), async (req, res) => {
           };
         }
       } catch (aiErr) {
+        await reservation.release();
         console.warn('AI receipt extraction failed:', aiErr.message);
         return res.status(500).json({ error: 'Failed to process receipt. Please try again.' });
       }

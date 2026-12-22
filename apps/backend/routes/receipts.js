@@ -61,6 +61,20 @@ async function runPostReceiptHooksSafely(userId, receiptId, receipt) {
 }
 
 const router = express.Router();
+const { groupPhotosWithAI, MAX_PHOTOS_PER_BATCH } = require('../utils/receipt-pages');
+
+router.post('/group', requireAuth, async (req, res) => {
+  const images = req.body?.images;
+  if (
+    !Array.isArray(images) ||
+    images.length > MAX_PHOTOS_PER_BATCH ||
+    !images.every((image) => typeof image === 'string' && image.startsWith('data:image/'))
+  ) {
+    return res.status(400).json({ error: 'Invalid images' });
+  }
+  const groups = await groupPhotosWithAI(images, req.user.uid);
+  return res.json({ groups });
+});
 
 // GET /api/receipts/suggestions - vendors + tags for signal chip autocomplete
 router.get('/suggestions', requireAuth, async (req, res) => {

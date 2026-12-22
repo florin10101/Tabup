@@ -26,6 +26,7 @@ import {
   ResponsiveDialogConfirm,
   ResponsiveDialogSecondary,
 } from "@/components/ui/responsive-dialog"
+import { OptionRow } from "@/components/ui/option-row"
 import { buildMonitorInput, monitorToIntent } from "@/lib/monitors/intent"
 import { createMonitorRequest, updateMonitorRequest } from "@/lib/monitors/use-monitors"
 import type { BudgetIntent, DateIntent, MonitorIntent } from "@/lib/monitors/parse-schema"
@@ -163,49 +164,9 @@ export function ManualSignalEditor({
         <ResponsiveDialogBody>
           {step === "type" ? (
             <div className="flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={() => selectType("tracker")}
-                className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
-              >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <LineChart className="size-4 text-muted-foreground" />
-                </div>
-                <div>
-                  <p className="text-sm">Tracker</p>
-                  <p className="text-xs text-muted-foreground">Track expense trends and set spend alerts</p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => selectType("date")}
-                className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
-              >
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                  <CalendarClock className="size-4 text-muted-foreground" />
-                </div>
-                <div>
-                  <p className="text-sm">Date reminder</p>
-                  <p className="text-xs text-muted-foreground">One-time or recurring</p>
-                </div>
-              </button>
-
-              {onAskAI && (
-                <button
-                  type="button"
-                  onClick={onAskAI}
-                  className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:bg-muted/50"
-                >
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                    <Sparkles className="size-4 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <p className="text-sm">Build with AI</p>
-                    <p className="text-xs text-muted-foreground">Describe it in chat, AI sets it up</p>
-                  </div>
-                </button>
-              )}
+              <OptionRow icon={LineChart} label="Tracker" onClick={() => selectType("tracker")} />
+              <OptionRow icon={CalendarClock} label="Date reminder" onClick={() => selectType("date")} />
+              {onAskAI && <OptionRow icon={Sparkles} label="Build with AI" onClick={onAskAI} />}
             </div>
           ) : intent ? (
             <>

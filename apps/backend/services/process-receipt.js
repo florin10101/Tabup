@@ -14,6 +14,8 @@ const {
   shouldUseMockReceipts,
 } = require('../utils/receipt-media');
 const { receiptSchema, taxFieldsFromParsed } = require('../utils/receipt-schema');
+const { allPagePathnames, mediaTypeFromPathname } = require('../utils/receipt-pages');
+const { reconcileExtraction } = require('../utils/receipt-reconciliation');
 const { detectPotentialDuplicateSafely } = require('./duplicate-detector');
 const { generateTrackedObject } = require('./ai-usage');
 const { ACTIVITY_ACTIONS, ACTIVITY_OUTCOMES, ACTIVITY_SOURCES, recordActivitySafely } = require('./activity-log');
@@ -133,21 +135,22 @@ async function updateReceiptWithData(receiptId, data) {
  * Run OpenAI extraction on a base64-encoded image/PDF.
  * Uses mock data only in local/dev when OPENAI_API_KEY is unset.
  */
-async function runAiExtraction(base64Content, mediaType, fileBuffer, filename, userId) {
-  if (!userId) return extractReceipt(base64Content, mediaType, fileBuffer, filename, userId);
+async function runAiExtraction(pages, userId) {
+  if (!userId) return extractReceipt(pages, userId);
 
   const reservation = await consumeUsage(userId, 'ai_scan');
   if (!reservation.allowed) throw new LimitReachedError(reservation.payload);
 
   try {
-    return await extractReceipt(base64Content, mediaType, fileBuffer, filename, userId);
+    const first = await extractReceipt(pages, userId, 'low');
+    return await reconcileExtraction(first, (abortSignal) => extractReceipt(pages, userId, 'high', abortSignal));
   } catch (error) {
     await reservation.release();
     throw error;
   }
 }
 
-async function extractReceipt(base64Content, mediaType, fileBuffer, filename, userId) {
+async function extractReceipt(pages, userId, thinkingLevel = 'low', abortSignal) {
   if (!process.env.OPENAI_API_KEY) {
     if (!shouldUseMockReceipts()) {
       throw new Error('OPENAI_API_KEY is not configured');
@@ -163,10 +166,7 @@ async function extractReceipt(base64Content, mediaType, fileBuffer, filename, us
   const modelId = process.env.OPENAI_MODEL || 'gpt-6-luna';
 
   const messageContent = buildReceiptAiContent({
-    base64Content,
-    mediaType,
-    filename,
-    fileBuffer,
+    pages,
   });
 
   // Use the full receipt schema (includes returnByDate) so auto date reminders work.
@@ -177,6 +177,8 @@ async function extractReceipt(base64Content, mediaType, fileBuffer, filename, us
     model: openai(modelId),
     schema: receiptSchema,
     messages: [{ role: 'user', content: messageContent }],
+    abortSignal,
+    providerOptions: { openai: { reasoningEffort: thinkingLevel } },
   });
 
   if (object && object.receiptDateConfidence === 'low') {
@@ -223,10 +225,11 @@ async function processReceipt(receiptId, options = {}) {
   let mediaType = options.mediaType;
   let fileBuffer = options.fileBuffer;
   let imagePathname = options.imagePathname;
+  let extraPathnames = options.extraPathnames;
   let userId = options.userId;
   let receiptSource = options.receiptSource;
 
-  if (!fileBuffer || !mediaType || !userId) {
+  if (!fileBuffer || !mediaType || !userId || extraPathnames === undefined) {
     const snap = await db.collection('receipts').doc(receiptId).get();
     if (!snap.exists) {
       throw new Error(`Receipt ${receiptId} not found`);
@@ -236,6 +239,7 @@ async function processReceipt(receiptId, options = {}) {
     receiptSource = receiptSource || data.source;
     mediaType = mediaType || data.media_type;
     imagePathname = imagePathname || data.image_pathname;
+    extraPathnames = extraPathnames || data.extra_pathnames || [];
   }
 
   const activitySource = receiptSource === RECEIPT_SOURCES.EMAIL_UPLOAD
@@ -266,8 +270,28 @@ async function processReceipt(receiptId, options = {}) {
     await updateReceiptWithData(receiptId, { processing_status: 'processing', ...thumbnailFields });
 
     failureCode = 'RECEIPT_EXTRACTION_FAILED';
-    const base64Content = fileBuffer.toString('base64');
-    const parsedData = await runAiExtraction(base64Content, mediaType, fileBuffer, imagePathname, userId);
+    const pagePathnames = allPagePathnames(imagePathname, extraPathnames);
+    const extraPages = [];
+    for (let i = 1; i < pagePathnames.length; i++) {
+      const pathname = pagePathnames[i];
+      const buffer = await loadReceiptBuffer(pathname);
+      extraPages.push({
+        base64Content: buffer.toString('base64'),
+        mediaType: mediaTypeFromPathname(pathname),
+        filename: pathname,
+        fileBuffer: buffer,
+      });
+    }
+    const pages = [
+      {
+        base64Content: fileBuffer.toString('base64'),
+        mediaType,
+        filename: imagePathname,
+        fileBuffer,
+      },
+      ...extraPages,
+    ];
+    const parsedData = await runAiExtraction(pages, userId);
 
     failureCode = 'RECEIPT_SAVE_FAILED';
     if (parsedData) {

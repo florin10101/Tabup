@@ -373,7 +373,7 @@ export function OnboardingFlow({ profile, email, next, initialPlanId = null }: O
         </div>
 
         <footer className="fixed inset-x-0 bottom-0 z-20 bg-background before:pointer-events-none before:absolute before:inset-x-0 before:-top-6 before:h-6 before:bg-gradient-to-t before:from-background before:to-transparent">
-          <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-2">
+          <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pt-3 pb-[calc(1.25rem+var(--safe-bottom))]">
             {error && (
               <Alert variant="destructive" role="alert">
                 <AlertDescription>{error}</AlertDescription>

@@ -1,4 +1,6 @@
+const crypto = require('crypto');
 const { db } = require('../config/firebase');
+const { groupPhotosWithAI, MAX_PHOTOS_PER_BATCH } = require('../utils/receipt-pages');
 const { normalizeE164, phoneMappingId } = require('../utils/phone');
 const { RECEIPT_SOURCES } = require('../utils/receipt-source');
 const { hashFile } = require('../utils/duplicate-detection');
@@ -65,8 +67,23 @@ async function processSmsMediaReceipts({ messageSid, uid, from, to, body, media,
     allowedItems.push({ item, downloaded, mediaType });
   }
 
-  for (const { item, downloaded, mediaType } of allowedItems) {
-    const receiptId = smsReceiptId(messageSid, item.index, allowedItems.length);
+  const imageIndexes = allowedItems.flatMap((entry, index) => (entry.mediaType.startsWith('image/') ? [index] : []));
+  let groups = allowedItems.map((_, index) => [index]);
+  if (imageIndexes.length >= 2 && imageIndexes.length <= MAX_PHOTOS_PER_BATCH) {
+    const dataUrls = imageIndexes.map((index) => {
+      const entry = allowedItems[index];
+      return `data:${entry.mediaType};base64,${entry.downloaded.buffer.toString('base64')}`;
+    });
+    const imageGroups = await groupPhotosWithAI(dataUrls, uid);
+    groups = [
+      ...imageGroups.map((group) => group.map((i) => imageIndexes[i])),
+      ...allowedItems.flatMap((entry, index) => (entry.mediaType.startsWith('image/') ? [] : [[index]])),
+    ];
+  }
+
+  for (const group of groups) {
+    const first = allowedItems[group[0]];
+    const receiptId = smsReceiptId(messageSid, first.item.index, groups.length);
     const receiptRef = db.collection('receipts').doc(receiptId);
     const existing = await receiptRef.get();
     const existingStatus = existing.exists ? existing.data().processing_status : null;
@@ -76,16 +93,25 @@ async function processSmsMediaReceipts({ messageSid, uid, from, to, body, media,
       continue;
     }
 
-    const fileHash = hashFile(downloaded.buffer);
+    const pageHashes = group.map((index) => hashFile(allowedItems[index].downloaded.buffer));
+    const fileHash = pageHashes.length === 1
+      ? pageHashes[0]
+      : crypto.createHash('sha256').update(pageHashes.join(':')).digest('hex');
     const exactDuplicate = await findExactFileDuplicate(uid, fileHash, receiptId);
     if (exactDuplicate) {
       receiptIds.push(exactDuplicate.id);
       continue;
     }
 
-    const extension = extensionForMediaType(mediaType);
-    const pathname = `receipts/${uid}/${Date.now()}-sms-${item.index}.${extension}`;
-    await saveFile(pathname, downloaded.buffer, mediaType);
+    const pathnames = [];
+    for (const index of group) {
+      const entry = allowedItems[index];
+      const extension = extensionForMediaType(entry.mediaType);
+      const pathname = `receipts/${uid}/${Date.now()}-sms-${entry.item.index}.${extension}`;
+      await saveFile(pathname, entry.downloaded.buffer, entry.mediaType);
+      pathnames.push(pathname);
+    }
+    const [pathname, ...extraPathnames] = pathnames;
 
     const now = new Date().toISOString();
     const receiptData = {
@@ -99,7 +125,8 @@ async function processSmsMediaReceipts({ messageSid, uid, from, to, body, media,
       tags: ['SMS Entry'],
       confidence: null,
       image_pathname: pathname,
-      media_type: mediaType,
+      extra_pathnames: extraPathnames,
+      media_type: first.mediaType,
       notes: body || null,
       receipt_date: null,
       currency: null,
@@ -121,9 +148,10 @@ async function processSmsMediaReceipts({ messageSid, uid, from, to, body, media,
     }
 
     await processReceipt(receiptId, {
-      fileBuffer: downloaded.buffer,
-      mediaType,
+      fileBuffer: first.downloaded.buffer,
+      mediaType: first.mediaType,
       imagePathname: pathname,
+      extraPathnames,
     });
     const processed = await receiptRef.get();
     if (processed.data()?.processing_status === 'failed') {

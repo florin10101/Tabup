@@ -487,7 +487,7 @@ export function AssistantPanel({
             onRetry={() => regenerate()}
           />
         ) : (
-          <div className="flex flex-col gap-3 px-4 pb-4 pt-0">
+          <div className="flex flex-col gap-3 px-4 py-4">
             <div
               aria-hidden={isTyping}
               className={`flex flex-col gap-2 transition-opacity duration-200 ${
@@ -526,8 +526,7 @@ export function AssistantPanel({
       {hasComposer && (
         <div
           ref={composerRef}
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-background via-background/90 to-transparent px-3 pt-6"
-          style={{ paddingBottom: 'var(--composer-pb, max(0.75rem, env(safe-area-inset-bottom)))' }}
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-background via-background/90 to-transparent px-3 pt-6 pb-[calc(var(--composer-pb,0.75rem)+var(--safe-bottom))] md:pb-3"
         >
           <div className="pointer-events-auto overflow-hidden rounded-[24px] border border-border bg-background p-1.5 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 md:rounded-[22px]">
             {composer}

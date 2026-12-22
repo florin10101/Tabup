@@ -51,6 +51,7 @@ import { ForwardToRow } from '@/components/settings/forward-to-row'
 import { AppearanceSettings } from '@/components/settings/appearance-settings'
 import { BillingSection } from '@/components/billing/billing-section'
 import { SettingsHeader } from '@/components/settings/settings-header'
+import { useScrollEdges } from '@/hooks/use-scroll-edges'
 import { SETTINGS_SECTION_TITLES, type SettingsSection } from '@/lib/settings/sections'
 import {
   formatPhoneInput,
@@ -116,6 +117,7 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
   const profile = useStoreState((state) => state.profile.data)
   const profileStatus = useStoreState((state) => state.profile.status)
   const profileReady = profileStatus === 'ready'
+  const scrollEdges = useScrollEdges()
   const storeEmailAliases = useStoreState((state) => state.profile.emailAliases)
   const storePhoneAliases = useStoreState((state) => state.profile.phoneAliases)
   const storeInboundEmail = useStoreState((state) => state.profile.inboundEmail)
@@ -1079,14 +1081,14 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
 
   return (
     <main className="h-dvh flex flex-col bg-background overflow-hidden">
-      <div className="flex-1 overflow-y-auto">
-        <SettingsHeader
-          title={SETTINGS_SECTION_TITLES[section]}
-          backHref="/settings"
-          backLabel="Back to settings"
-        />
-
-        <div className="mx-auto max-w-3xl px-4 py-6">
+      <SettingsHeader
+        title={SETTINGS_SECTION_TITLES[section]}
+        backHref="/settings"
+        backLabel="Back to settings"
+        scrolled={scrollEdges.top}
+      />
+      <div ref={scrollEdges.ref} onScroll={scrollEdges.onScroll} className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto max-w-3xl px-4 pb-6 pt-4 md:pb-4">
           {section === 'profile' && (
             <div className="space-y-8">
               <SectionHeader
@@ -1121,17 +1123,17 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
                 </div>
 
                 <ChannelGroup
-                  title="Email expenses to Tab Up"
+                  title="Email Expenses to Tab Up"
                   description="Add the email addresses you'll use to forward expenses to Tab Up."
                 >
                   {profileInboundEmail?.email && (
                     <ForwardToRow
-                      label="Email expenses to"
+                      label="Email Expenses to"
                       value={profileInboundEmail.email}
                       copyValue={profileInboundEmail.email}
                     />
                   )}
-                  <ChannelStep title="Recognized email addresses">
+                  <ChannelStep title="Recognized Email Addresses">
                   <div className="rounded-lg border overflow-hidden">
                     {userEmail && (
                       <div
@@ -1179,17 +1181,17 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
                 </ChannelGroup>
 
                 <ChannelGroup
-                  title="Text expenses to Tab Up"
+                  title="Text Expenses to Tab Up"
                   description="Add the phone numbers you'll use to send expenses to Tab Up."
                 >
                   {profileTwilioPhone && (
                     <ForwardToRow
-                      label="Text expenses to"
+                      label="Text Expenses to"
                       value={formatUSPhoneDisplay(profileTwilioPhone)}
                       copyValue={profileTwilioPhone}
                     />
                   )}
-                  <ChannelStep title="Recognized phone numbers">
+                  <ChannelStep title="Recognized Phone Numbers">
                   <div className="grid gap-2">
                   <div className="rounded-lg border overflow-hidden">
                     <div
@@ -1442,14 +1444,14 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
               ) : emailConfig?.email ? (
                 <div className="space-y-6">
                   <ForwardToRow
-                    label="Email expenses to"
+                    label="Email Expenses to"
                     value={emailConfig.email}
                     copyValue={emailConfig.email}
                   />
 
                   {twilioPhoneNumber && (
                     <ForwardToRow
-                      label="Text expenses to"
+                      label="Text Expenses to"
                       value={formatUSPhoneDisplay(twilioPhoneNumber)}
                       copyValue={twilioPhoneNumber}
                     />

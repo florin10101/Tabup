@@ -187,9 +187,6 @@ function ResponsiveDialogContent({ children, size = 'default', height = 'auto' }
         height === 'auto' && '!max-h-[60dvh]',
         height === 'tall' && '!max-h-[92dvh]',
         height === 'full' && '!mt-0 !h-dvh !max-h-dvh !rounded-none !border-t-0 pt-[env(safe-area-inset-top)]',
-        // dvh accounts for the keyboard on iOS; the safe-area inset is only
-        // added while the keyboard is closed.
-        !isKeyboardOpen && 'pb-[env(safe-area-inset-bottom)]',
       )}
     >
       <ScrollEdgesProvider>{children}</ScrollEdgesProvider>
@@ -320,7 +317,7 @@ function ResponsiveDialogBody({ children, onScroll, ...props }: Omit<React.Compo
       ref={ref}
       data-slot="responsive-dialog-body"
       data-vaul-no-drag
-      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-4 pt-1 [&:has(+[data-slot=responsive-dialog-footer])]:pb-1 [&>*]:shrink-0"
+      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-6 pt-1 md:pb-4 [&:has(+[data-slot=responsive-dialog-footer])]:pb-1 [&>*]:shrink-0"
       onScroll={(event) => {
         updateEdges()
         onScroll?.(event)
@@ -345,7 +342,7 @@ function ResponsiveDialogFooter({ children, stacked = false }: ResponsiveDialogF
     <div
       data-slot="responsive-dialog-footer"
       className={cn(
-        'flex shrink-0 gap-3 border-t border-transparent px-3 pb-3 pt-3 transition-colors duration-150',
+        'flex shrink-0 gap-3 border-t border-transparent px-3 pb-[calc(0.75rem+var(--safe-bottom))] pt-3 transition-colors md:pb-3 duration-150',
         stacked ? 'flex-col-reverse md:flex-row md:[&>*]:flex-1' : 'items-center justify-between',
         edges.bottom && 'border-border',
       )}

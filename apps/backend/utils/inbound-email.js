@@ -212,13 +212,25 @@ async function findUserByEmailAlias(fromAddress) {
     .limit(1)
     .get();
 
-  if (snap.empty) return null;
+  if (!snap.empty) {
+    const doc = snap.docs[0];
+    const data = doc.data() || {};
+    return {
+      user_id: data.user_id || null,
+    };
+  }
 
-  const doc = snap.docs[0];
-  const data = doc.data() || {};
-  return {
-    user_id: data.user_id || null,
-  };
+  try {
+    const { auth } = require('../config/firebase');
+    const user = await auth.getUserByEmail(normalized);
+    return { user_id: user.uid };
+  } catch (error) {
+    if (error?.code !== 'auth/user-not-found') {
+      console.warn('[inbound-email] primary email lookup failed:', error.message);
+    }
+  }
+
+  return null;
 }
 
 module.exports = {

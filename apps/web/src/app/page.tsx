@@ -6,6 +6,8 @@ import useSWR from "swr"
 import { format, startOfDay, endOfDay, startOfMonth, startOfYear } from "date-fns"
 import { toast } from "sonner"
 import { User, Upload, X, Loader2, Trash2, PenLine, Car, Copy, Maximize2, Camera, CheckCircle2, Mail, MessageSquare, CalendarDays, Settings2 } from "lucide-react"
+import { OptionRow } from "@/components/ui/option-row"
+import { compressPage, groupFilesWithAI } from "@/lib/client-image"
 import { ActivityFilterDialog } from "@/components/activity/activity-filter-dialog"
 import {
   EMPTY_FILTERS,
@@ -106,6 +108,7 @@ interface User {
 interface UploadItem {
   id: string
   file: File
+  extraFiles?: File[]
   status: "pending" | "converting" | "processing" | "saving" | "done" | "error" | "duplicate"
   preview?: string
   error?: string
@@ -801,6 +804,7 @@ function ReceiptParserPageContent() {
 
   // Upload queue state
   const [uploadQueue, setUploadQueue] = useState<UploadItem[]>([])
+  const [analyzingCount, setAnalyzingCount] = useState(0)
 
   // SWR fetcher for receipts - only treat confirmed auth loss as logout.
   // Network/5xx/timeouts must not bounce a signed-in user back to /auth/login.
@@ -1345,7 +1349,12 @@ function ReceiptParserPageContent() {
       console.log('[v0] Background upload: starting, file size:', processedFile.size, 'bytes, type:', finalMediaType)
 
       const formData = new FormData()
-      formData.append('file', processedFile)
+      if (item.extraFiles?.length) {
+        const pages = await Promise.all([processedFile, ...item.extraFiles].map(compressPage))
+        pages.forEach(page => formData.append('file', page))
+      } else {
+        formData.append('file', processedFile)
+      }
 
       const uploadResponse = await fetch('/api/receipts/background-upload', {
         method: 'POST',
@@ -1422,16 +1431,29 @@ function ReceiptParserPageContent() {
 
   const addFilesToQueue = useCallback(async (files: FileList | File[]) => {
     const fileArray = Array.from(files)
-    const limitPayload = await fetchScanLimitPayload()
-    if (limitPayload) {
-      emitLimitReached(limitPayload)
-      return
+    const shouldAnalyze = fileArray.length > 1
+    if (shouldAnalyze) setAnalyzingCount(c => c + fileArray.length)
+
+    let groups: File[][]
+    try {
+      const limitPayload = await fetchScanLimitPayload()
+      if (limitPayload) {
+        emitLimitReached(limitPayload)
+        return
+      }
+      const user = auth.currentUser
+      const token = user ? await user.getIdToken() : null
+      groups = await groupFilesWithAI(fileArray, token)
+    } finally {
+      if (shouldAnalyze) setAnalyzingCount(c => Math.max(0, c - fileArray.length))
     }
-    const newItems: UploadItem[] = fileArray.map(file => ({
+
+    const newItems: UploadItem[] = groups.map(group => ({
       id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      file,
+      file: group[0],
+      extraFiles: group.length > 1 ? group.slice(1) : undefined,
       status: "pending" as const,
-      preview: URL.createObjectURL(file),
+      preview: URL.createObjectURL(group[0]),
     }))
 
     setUploadQueue(q => [...q, ...newItems])
@@ -1815,7 +1837,7 @@ function ReceiptParserPageContent() {
           toggle sits on the right. */}
       {user && !(isMobile && mobileActiveTab === "camera") && (
         <header className="sticky top-0 z-10 shrink-0 pt-[env(safe-area-inset-top)]">
-          <div className="relative mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-4 sm:py-3">
+          <div className="relative mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-3">
             <div className="flex items-center gap-2">
               <NativeSlot id="header.account" group="header.leading" label="Account" symbol="person" onPress={() => navigate('/settings')}>
                 <Button variant="ghost" size="sm" onClick={() => navigate('/settings')} aria-label="Account">
@@ -1934,7 +1956,7 @@ function ReceiptParserPageContent() {
               {/* Scrollable content area */}
               <div
                 className={cn(
-                  "flex-1 min-h-0 overflow-y-auto px-4 pt-2 pb-6",
+                  "flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-6",
                   (activityView === "signals"
                     ? !isLoadingMonitors && monitors.length === 0 && pendingSignals.length === 0
                     : !isLoadingReceipts && receipts.length === 0 && uploadQueue.length === 0) && "flex flex-col"
@@ -1962,6 +1984,7 @@ function ReceiptParserPageContent() {
                     {/* Inline upload queue - shows above receipts when uploading */}
                     <InlineUploadQueue
                       items={uploadQueue}
+                      analyzingCount={analyzingCount}
                       processingReceipts={processingReceipts}
                       onDismiss={handleDismissUploadItem}
                       onClearCompleted={handleClearCompletedUploads}
@@ -2076,10 +2099,11 @@ function ReceiptParserPageContent() {
             the “Showing N of M” line sits clearly above the controls. */}
         <div
           className={cn(
-            "flex-1 min-h-0 overflow-y-auto px-4 pt-2 pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+0.375rem+52px+1.5rem)]",
+            "flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-[calc(1rem+var(--safe-bottom)+52px+0.75rem)]",
             (activityView === "signals"
               ? !isLoadingMonitors && monitors.length === 0 && pendingSignals.length === 0
-              : !isLoadingReceipts && receipts.length === 0 && uploadQueue.length === 0) && "flex flex-col"
+              : !isLoadingReceipts && receipts.length === 0 && uploadQueue.length === 0) &&
+              "flex flex-col pt-1 pb-[calc(1rem+var(--safe-bottom)+52px+1.5rem)]"
           )}
           onScroll={(e) => setMobileHistoryScrolled(e.currentTarget.scrollTop > 0)}
         >
@@ -2103,6 +2127,7 @@ function ReceiptParserPageContent() {
             <>
               <InlineUploadQueue
                 items={uploadQueue}
+                analyzingCount={analyzingCount}
                 processingReceipts={processingReceipts}
                 onDismiss={handleDismissUploadItem}
                 onClearCompleted={handleClearCompletedUploads}
@@ -2186,16 +2211,14 @@ function ReceiptParserPageContent() {
                   multiple
                   className="hidden"
                 />
-                <div className="flex items-center gap-3 px-4 py-3 rounded-lg border border-border transition-colors hover:bg-muted/30">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                    <Upload className="size-4 text-muted-foreground" />
-                  </div>
-                  <p className="text-sm">Upload</p>
-                </div>
+                <OptionRow as="div" icon={Upload} label="Upload" />
               </label>
 
               {/* Manual Entry */}
-              <button
+              <OptionRow
+                icon={PenLine}
+                label="Manual Entry"
+                loading={creatingEntryType === "regular"}
                 disabled={!!creatingEntryType}
                 onClick={async () => {
                   setCreatingEntryType("regular")
@@ -2220,20 +2243,13 @@ function ReceiptParserPageContent() {
                     setCreatingEntryType(null)
                   }
                 }}
-                className="w-full flex items-center gap-3 px-4 py-4 text-left rounded-lg border border-border transition-colors hover:bg-muted/30 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                  {creatingEntryType === "regular" ? (
-                    <Loader2 className="size-4 animate-spin text-primary" />
-                  ) : (
-                    <PenLine className="size-4 text-muted-foreground" />
-                  )}
-                </div>
-                <p className="text-sm">Manual Entry</p>
-              </button>
+              />
 
               {/* Mileage */}
-              <button
+              <OptionRow
+                icon={Car}
+                label="Mileage"
+                loading={creatingEntryType === "mileage"}
                 disabled={!!creatingEntryType}
                 onClick={async () => {
                   setCreatingEntryType("mileage")
@@ -2258,17 +2274,7 @@ function ReceiptParserPageContent() {
                     setCreatingEntryType(null)
                   }
                 }}
-                className="w-full flex items-center gap-3 px-4 py-4 text-left rounded-lg border border-border transition-colors hover:bg-muted/30 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                  {creatingEntryType === "mileage" ? (
-                    <Loader2 className="size-4 animate-spin text-primary" />
-                  ) : (
-                    <Car className="size-4 text-muted-foreground" />
-                  )}
-                </div>
-                <p className="text-sm">Mileage</p>
-              </button>
+              />
             </div>
 
             {/* OR SUBMIT EXPENSES TO */}
@@ -2282,7 +2288,7 @@ function ReceiptParserPageContent() {
                   <div className="h-px flex-1 bg-border" />
                 </div>
                 {/* Combined Send To Options Box */}
-                <div className="overflow-hidden rounded-lg border border-border divide-y divide-border">
+                <div className="overflow-hidden rounded-xl border border-border divide-y divide-border md:rounded-lg">
                   {contactsLoading ? (
                     <>
                       <div className="flex items-center gap-3 px-3 py-2.5">
@@ -2635,7 +2641,7 @@ function ReceiptParserPageContent() {
             </div>
 
             {/* Fixed footer */}
-            <div className="border-t bg-background shrink-0" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+            <div className="border-t bg-background shrink-0" style={{ paddingBottom: 'var(--safe-bottom)' }}>
               <div className="mx-auto max-w-6xl px-4 py-3 flex flex-row justify-end gap-2">
                 <NativeSlot
                   id="duplicate.keep"
@@ -2695,7 +2701,7 @@ function ReceiptParserPageContent() {
 
       {/* Expense image lightbox */}
       {lightboxUrl && (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-background" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+        <div className="fixed inset-0 z-[60] flex flex-col bg-background" style={{ paddingBottom: 'var(--safe-bottom)' }}>
           <div className="flex items-center justify-end p-4">
             <NativeSlot
               id="lightbox.close"

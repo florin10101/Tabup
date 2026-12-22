@@ -1,4 +1,5 @@
-import { Check } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { BookOpen, Check } from 'lucide-react'
 
 interface DoneStepProps {
   firstName: string
@@ -22,6 +23,13 @@ export function DoneStep({ firstName }: DoneStepProps) {
         </h1>
         <p className="text-pretty text-base text-muted-foreground">Let&apos;s add your first receipt.</p>
       </div>
+      <Link
+        to="/help"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <BookOpen className="size-4" aria-hidden="true" />
+        Browse the help center
+      </Link>
     </div>
   )
 }

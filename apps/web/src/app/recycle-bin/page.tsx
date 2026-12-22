@@ -26,6 +26,7 @@ import {
 } from '@/components/receipt-card-content'
 import { revalidateMonitors } from '@/lib/monitors/use-monitors'
 import { SettingsHeader } from '@/components/settings/settings-header'
+import { useScrollEdges } from '@/hooks/use-scroll-edges'
 import { cn } from '@/lib/utils'
 
 interface TrashReceipt {
@@ -63,6 +64,7 @@ export default function RecycleBinPage() {
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
   const [purgeTarget, setPurgeTarget] = useState<TrashReceipt | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const scrollEdges = useScrollEdges()
 
   const returnTo = `${location.pathname}${location.search}${location.hash}`
 
@@ -177,14 +179,14 @@ export default function RecycleBinPage() {
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-background">
-      <div className="flex-1 overflow-y-auto">
-        <SettingsHeader
-          title="Recently Deleted"
-          backHref="/settings"
-          backLabel="Back to settings"
-        />
-
-        <div className="mx-auto max-w-3xl px-4 pt-6 pb-32 md:pb-16">
+      <SettingsHeader
+        title="Recently Deleted"
+        backHref="/settings"
+        backLabel="Back to settings"
+        scrolled={scrollEdges.top}
+      />
+      <div ref={scrollEdges.ref} onScroll={scrollEdges.onScroll} className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto max-w-3xl px-4 pb-6 pt-4 md:pb-4">
           <p className="mb-6 text-sm text-muted-foreground">
             Deleted expenses stay here for {retentionDays} days, then are removed permanently.
           </p>

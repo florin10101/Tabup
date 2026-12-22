@@ -20,6 +20,7 @@ import { useAssistantContext } from '@/lib/assistant/assistant-provider'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { SettingsHeader } from '@/components/settings/settings-header'
+import { useScrollEdges } from '@/hooks/use-scroll-edges'
 
 interface HubItem {
   href?: string
@@ -86,7 +87,7 @@ const HUB_GROUPS: HubGroup[] = [
       },
       {
         action: 'contact-support',
-        title: 'Contact support',
+        title: 'Contact Support',
         description: 'Chat with the assistant, or send a ticket to our team',
         icon: MessageCircleQuestion,
       },
@@ -117,6 +118,7 @@ export function SettingsHub() {
   const { assistant } = useAssistantContext()
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
   const [isSigningOut, setIsSigningOut] = useState(false)
+  const scrollEdges = useScrollEdges()
   const returnTo = `${location.pathname}${location.search}${location.hash}`
 
   const handleSignOut = async () => {
@@ -146,10 +148,9 @@ export function SettingsHub() {
 
   return (
     <main className="flex h-dvh flex-col overflow-hidden bg-background">
-      <div className="flex-1 overflow-y-auto">
-        <SettingsHeader title="Settings" backHref="/" backLabel="Back" />
-
-        <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+      <SettingsHeader title="Settings" backHref="/" backLabel="Back" scrolled={scrollEdges.top} />
+      <div ref={scrollEdges.ref} onScroll={scrollEdges.onScroll} className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto max-w-3xl space-y-6 px-4 pb-6 pt-4 md:pb-4">
           {HUB_GROUPS.map((group) => (
             <section
               key={group.label}

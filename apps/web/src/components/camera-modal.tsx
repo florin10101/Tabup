@@ -181,7 +181,7 @@ export function CameraModal({ open, onClose, onAdd, inline = false }: CameraModa
       </div>
 
       {/* Viewfinder */}
-      <div className="relative flex-1 overflow-hidden bg-black min-h-0">
+      <div className="relative flex-1 overflow-hidden bg-black min-h-0 mx-2 rounded-2xl">
 
         {cameraError ? (
           <div className="flex flex-col items-center justify-center h-full gap-3 px-8 text-center">
@@ -206,7 +206,7 @@ export function CameraModal({ open, onClose, onAdd, inline = false }: CameraModa
       <canvas ref={canvasRef} className="hidden" />
 
       {/* Bottom controls */}
-      <div className="shrink-0 px-6 pt-4 pr-6 flex flex-col gap-4 relative z-10 bg-black" style={{ paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}>
+      <div className="shrink-0 px-6 pt-4 pr-6 flex flex-col gap-4 relative z-10 bg-black" style={{ paddingBottom: 'calc(1.5rem + var(--safe-bottom))' }}>
         {/* Thumbnail strip */}
         {captures.length > 0 && (
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">

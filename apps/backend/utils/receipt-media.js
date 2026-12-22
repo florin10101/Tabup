@@ -35,23 +35,28 @@ function isAllowedReceiptFileType(contentType, filename, buffer) {
   return /\.(jpe?g|png|gif|webp|heic|pdf)$/i.test(f);
 }
 
-function buildReceiptAiContent({ prompt, base64Content, mediaType, filename, fileBuffer } = {}) {
-  const messageContent = [{ type: 'text', text: prompt || buildReceiptExtractionPrompt() }];
-  const buffer = fileBuffer || (base64Content ? Buffer.from(base64Content, 'base64') : null);
+function buildReceiptAiContent({ prompt, base64Content, mediaType, filename, fileBuffer, pages } = {}) {
+  const pageList = Array.isArray(pages) && pages.length > 0
+    ? pages
+    : [{ base64Content, mediaType, filename, fileBuffer }];
+  const messageContent = [{ type: 'text', text: prompt || buildReceiptExtractionPrompt(pageList.length) }];
 
-  if (isPdfMedia({ mediaType, filename, buffer })) {
-    messageContent.push({
-      type: 'file',
-      data: base64Content,
-      mediaType: 'application/pdf',
-      filename: filename && /\.pdf$/i.test(filename) ? String(filename).split(/[/\\]/).pop() : 'receipt.pdf',
-    });
-  } else {
-    messageContent.push({
-      type: 'image',
-      image: buffer,
-      mediaType: normalizeMediaType(mediaType) || 'image/jpeg',
-    });
+  for (const page of pageList) {
+    const buffer = page.fileBuffer || (page.base64Content ? Buffer.from(page.base64Content, 'base64') : null);
+    if (isPdfMedia({ mediaType: page.mediaType, filename: page.filename, buffer })) {
+      messageContent.push({
+        type: 'file',
+        data: page.base64Content,
+        mediaType: 'application/pdf',
+        filename: page.filename && /\.pdf$/i.test(page.filename) ? String(page.filename).split(/[/\\]/).pop() : 'receipt.pdf',
+      });
+    } else {
+      messageContent.push({
+        type: 'image',
+        image: buffer,
+        mediaType: normalizeMediaType(page.mediaType) || 'image/jpeg',
+      });
+    }
   }
 
   return messageContent;

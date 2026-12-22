@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import useSWR from 'swr'
-import { createPortal } from 'react-dom'
-import { ImageOff, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { NativeSlot } from '@/components/native/native-slot'
+import { ImageOff } from 'lucide-react'
+import { ScreenshotViewer } from '@/components/help/screenshot-viewer'
 import { Skeleton } from '@/components/ui/skeleton'
 import { fetchAttachmentBlob } from '@/lib/support/attachments-client'
 import type { TicketAttachment } from '@/lib/support/schema'
@@ -34,46 +32,6 @@ export function useAttachmentUrl(pathname: string) {
   return { url, failed: Boolean(error) }
 }
 
-function SimpleViewer({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
-
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={alt}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-      onClick={onClose}
-    >
-      <NativeSlot id="viewer.close" group="viewer.header.trailing" label="Close" symbol="xmark" onPress={onClose}>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="absolute right-3 top-3 text-white hover:bg-white/10 hover:text-white"
-          onClick={onClose}
-          aria-label="Close"
-        >
-          <X className="size-5" />
-        </Button>
-      </NativeSlot>
-      <img
-        src={src}
-        alt={alt}
-        className="max-h-[90dvh] max-w-full object-contain"
-        onClick={(event) => event.stopPropagation()}
-      />
-    </div>,
-    document.body,
-  )
-}
-
 export function AttachmentThumb({ attachment }: { attachment: TicketAttachment }) {
   const { url, failed } = useAttachmentUrl(attachment.pathname)
   const [open, setOpen] = useState(false)
@@ -99,7 +57,7 @@ export function AttachmentThumb({ attachment }: { attachment: TicketAttachment }
       >
         <img src={url} alt={attachment.filename} className="size-full object-cover" />
       </button>
-      {open && <SimpleViewer src={url} alt={attachment.filename} onClose={() => setOpen(false)} />}
+      {open && <ScreenshotViewer src={url} alt={attachment.filename} onClose={() => setOpen(false)} />}
     </>
   )
 }

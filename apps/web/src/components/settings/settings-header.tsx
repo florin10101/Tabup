@@ -7,13 +7,17 @@ interface SettingsHeaderProps {
   title: string
   backHref: string
   backLabel: string
+  /** Shows the divider once page content is scrolled under the header. */
+  scrolled?: boolean
 }
 
-export function SettingsHeader({ title, backHref, backLabel }: SettingsHeaderProps) {
+export function SettingsHeader({ title, backHref, backLabel, scrolled = false }: SettingsHeaderProps) {
   const navigate = useNavigate()
 
   return (
-    <header className="sticky top-0 z-10 border-b bg-background pt-[env(safe-area-inset-top)]">
+    <header
+      className={`z-10 shrink-0 border-b bg-background pt-[env(safe-area-inset-top)] transition-colors duration-150 ${scrolled ? 'border-border' : 'border-transparent'}`}
+    >
       <div className="mx-auto flex max-w-3xl items-center px-4 py-3">
         <NativeSlot
           id="settings.back"

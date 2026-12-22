@@ -42,6 +42,15 @@ async function deleteQueryInBatches(query) {
   return deleted;
 }
 
+async function deleteMonitorMatchesForUser(userId) {
+  const snapshot = await db.collection('monitors').where('user_id', '==', userId).get();
+  let deleted = 0;
+  for (const monitor of snapshot.docs) {
+    deleted += await deleteQueryInBatches(monitor.ref.collection('matches'));
+  }
+  return deleted;
+}
+
 async function deleteCollectionByUserId(collectionName, userId) {
   try {
     const count = await deleteQueryInBatches(
@@ -93,7 +102,10 @@ router.delete('/delete', requireAuth, async (req, res) => {
       console.error('[account] storage cleanup failed:', storageError.message);
     }
 
-    // 2. User-scoped collections
+    // 2. User-scoped collections. Monitor match docs live in subcollections.
+    await deleteMonitorMatchesForUser(userId).catch((error) => {
+      console.error('[account] match cleanup failed:', error.message);
+    });
     for (const collectionName of USER_ID_COLLECTIONS) {
       await deleteCollectionByUserId(collectionName, userId);
     }

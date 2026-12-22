@@ -72,27 +72,19 @@ function TocLinks({
 
 export function ArticleTocInline({ sections }: { sections: { id: string; heading: string }[] }) {
   const active = useActiveSection(sections.map((s) => s.id))
-  const [open, setOpen] = useState(false)
 
   if (sections.length < 2) return null
 
   return (
-    <div className="rounded-xl border bg-card xl:hidden">
-      <button
-        type="button"
-        className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium"
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
-      >
+    <details className="group rounded-xl border bg-card xl:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium">
         On this page
-        <ChevronDown className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-      </button>
-      {open && (
-        <div className="border-t px-2 pb-2 pt-1">
-          <TocLinks sections={sections} active={active} />
-        </div>
-      )}
-    </div>
+        <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <nav aria-label="On this page" className="border-t px-2 py-2">
+        <TocLinks sections={sections} active={active} />
+      </nav>
+    </details>
   )
 }
 

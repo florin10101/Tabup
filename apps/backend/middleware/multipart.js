@@ -98,4 +98,94 @@ function single(fieldName, limits = DEFAULT_LIMITS) {
   };
 }
 
-module.exports = { single };
+/**
+ * @param {string} fieldName - Form field name expected for files (e.g. 'file')
+ * @param {{ fileSize?: number, files?: number }} [limits]
+ */
+function array(fieldName, limits = { ...DEFAULT_LIMITS, files: 20 }) {
+  return (req, res, next) => {
+    const contentType = req.headers['content-type'] || '';
+    if (!contentType.includes('multipart/form-data')) {
+      return next();
+    }
+
+    let bb;
+    try {
+      bb = Busboy({ headers: req.headers, limits });
+    } catch (err) {
+      return next(err);
+    }
+
+    const fields = Object.create(null);
+    const files = [];
+    let fileTooLarge = false;
+    let tooManyFiles = false;
+    let settled = false;
+
+    const done = (err) => {
+      if (settled) return;
+      settled = true;
+      if (err) return next(err);
+      req.body = { ...(typeof req.body === 'object' && !Buffer.isBuffer(req.body) ? req.body : {}), ...fields };
+      req.files = files;
+      if (files[0]) req.file = files[0];
+      next();
+    };
+
+    bb.on('file', (name, stream, info) => {
+      if (name !== fieldName) {
+        stream.resume();
+        return;
+      }
+      if (files.length >= (limits.files || 20)) {
+        tooManyFiles = true;
+        stream.resume();
+        return;
+      }
+
+      const chunks = [];
+      stream.on('data', (chunk) => chunks.push(chunk));
+      stream.on('limit', () => {
+        fileTooLarge = true;
+        stream.resume();
+      });
+      stream.on('end', () => {
+        if (fileTooLarge || tooManyFiles) return;
+        const buffer = Buffer.concat(chunks);
+        files.push({
+          fieldname: name,
+          originalname: info.filename || 'upload',
+          encoding: info.encoding,
+          mimetype: info.mimeType || 'application/octet-stream',
+          buffer,
+          size: buffer.length,
+        });
+      });
+    });
+
+    bb.on('field', (name, value) => {
+      fields[name] = value;
+    });
+
+    bb.on('error', (err) => done(err));
+    bb.on('finish', () => {
+      if (fileTooLarge) {
+        return done(Object.assign(new Error('File too large'), { code: 'LIMIT_FILE_SIZE', status: 413 }));
+      }
+      if (tooManyFiles) {
+        return done(Object.assign(new Error('Too many pages for one expense'), { status: 400 }));
+      }
+      done();
+    });
+
+    const rawBody = resolveRawBody(req);
+    if (rawBody) {
+      bb.end(rawBody);
+      return;
+    }
+
+    req.pipe(bb);
+  };
+}
+
+module.exports = { single, array };

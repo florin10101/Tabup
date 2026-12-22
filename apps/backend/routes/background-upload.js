@@ -11,7 +11,9 @@
 
 const express = require('express');
 const multipart = require('../middleware/multipart');
+const crypto = require('crypto');
 const { ACCEPTED_FILE_TYPES } = require('../utils/receipt-schema');
+const { MAX_PHOTOS_PER_BATCH } = require('../utils/receipt-pages');
 const { requireAuth } = require('../middleware/auth');
 const { db } = require('../config/firebase');
 const { processReceipt } = require('../services/process-receipt');
@@ -34,12 +36,13 @@ function shouldRunLocalBackground() {
   return true;
 }
 
-router.post('/', requireAuth, multipart.single('file'), async (req, res) => {
+router.post('/', requireAuth, multipart.array('file'), async (req, res) => {
   let receiptId = null;
   try {
     const uid = req.user.uid;
+    const files = Array.isArray(req.files) && req.files.length > 0 ? req.files : (req.file ? [req.file] : []);
 
-    if (!req.file) {
+    if (files.length === 0) {
       await recordActivitySafely(uid, {
         action: ACTIVITY_ACTIONS.RECEIPT_UPLOAD,
         outcome: ACTIVITY_OUTCOMES.FAILED,
@@ -49,10 +52,13 @@ router.post('/', requireAuth, multipart.single('file'), async (req, res) => {
       });
       return res.status(400).json({ error: 'No file provided' });
     }
+    if (files.length > MAX_PHOTOS_PER_BATCH) {
+      return res.status(400).json({ error: 'Too many pages for one expense' });
+    }
 
-    const mediaType = req.file.mimetype || 'application/octet-stream';
+    const mediaType = files[0].mimetype || 'application/octet-stream';
 
-    if (!ACCEPTED_FILE_TYPES.includes(mediaType)) {
+    if (files.some((file) => !ACCEPTED_FILE_TYPES.includes(file.mimetype || ''))) {
       await recordActivitySafely(uid, {
         action: ACTIVITY_ACTIONS.RECEIPT_UPLOAD,
         outcome: ACTIVITY_OUTCOMES.FAILED,
@@ -68,7 +74,10 @@ router.post('/', requireAuth, multipart.single('file'), async (req, res) => {
     const capacity = await checkScanCapacity(uid);
     if (!capacity.allowed) return res.status(402).json(capacity.payload);
 
-    const fileHash = hashFile(req.file.buffer);
+    const pageHashes = files.map((file) => hashFile(file.buffer));
+    const fileHash = pageHashes.length === 1
+      ? pageHashes[0]
+      : crypto.createHash('sha256').update(pageHashes.join(':')).digest('hex');
     const exactDuplicate = await findExactFileDuplicate(uid, fileHash);
     if (exactDuplicate) {
       await recordActivitySafely(uid, {
@@ -86,14 +95,20 @@ router.post('/', requireAuth, multipart.single('file'), async (req, res) => {
       });
     }
 
-    const pathname = `receipts/${uid}/${Date.now()}-${req.file.originalname || 'photo.jpg'}`;
+    const timestamp = Date.now();
+    const pathnames = files.map((file, index) =>
+      `receipts/${uid}/${timestamp}-p${index}-${file.originalname || 'photo.jpg'}`
+    );
+    const pathname = pathnames[0];
+    const extraPathnames = pathnames.slice(1);
 
     const { saveFile } = require('../utils/storage');
-    await saveFile(pathname, req.file.buffer, mediaType);
+    await Promise.all(files.map((file, index) => saveFile(pathnames[index], file.buffer, file.mimetype || mediaType)));
 
     const pendingData = {
       user_id: uid,
       image_pathname: pathname,
+      extra_pathnames: extraPathnames,
       media_type: mediaType,
       vendor_name: null,
       total_amount: null,
@@ -123,6 +138,7 @@ router.post('/', requireAuth, multipart.single('file'), async (req, res) => {
         id: receiptId,
         processing_status: 'pending',
         image_pathname: pathname,
+        extra_pathnames: extraPathnames,
         created_at: pendingData.created_at,
       },
     });
@@ -132,9 +148,10 @@ router.post('/', requireAuth, multipart.single('file'), async (req, res) => {
       console.log('[upload] Local dev fallback - processing after response');
       setImmediate(() => {
         processReceipt(receiptId, {
-          fileBuffer: req.file.buffer,
+          fileBuffer: files[0].buffer,
           mediaType,
           imagePathname: pathname,
+          extraPathnames,
         }).catch((err) => {
           console.error('[upload] Unhandled background error:', err.message);
         });

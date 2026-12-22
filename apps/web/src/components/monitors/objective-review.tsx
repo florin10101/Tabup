@@ -492,7 +492,7 @@ export function ObjectiveReview({
         onAdded={onChanged}
       />
       <div ref={setHeadingSentinel} aria-hidden className="relative top-2 -mb-px h-px" />
-      <div className="sticky top-[calc(69px+env(safe-area-inset-top))] z-[5] -mt-2 flex min-h-7 items-center justify-between gap-2 bg-background py-2 sm:top-[calc(61px+env(safe-area-inset-top))]">
+      <div className="sticky top-0 z-[5] -mt-2 flex min-h-7 items-center justify-between gap-2 bg-background py-2">
         <div
           aria-hidden
           className={`pointer-events-none absolute -inset-x-4 bottom-0 h-px bg-border transition-opacity ${

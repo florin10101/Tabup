@@ -1,5 +1,6 @@
 
 import { useState, useEffect, useMemo } from "react"
+import { useScrollEdges } from "@/hooks/use-scroll-edges"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -44,6 +45,7 @@ interface ManualEntryFormProps {
 }
 
 export function ManualEntryForm({ onSuccess, token, groups: initialGroups }: ManualEntryFormProps) {
+  const scrollEdges = useScrollEdges()
   const [activeTab, setActiveTab] = useState<"regular" | "mileage">("regular")
 
   // Shared groups state (so creating a group in one tab persists to the other)
@@ -436,7 +438,7 @@ export function ManualEntryForm({ onSuccess, token, groups: initialGroups }: Man
   return (
     <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "regular" | "mileage")} className="flex flex-col h-full min-h-0">
       {/* Sticky Header */}
-      <div className="shrink-0 border-b bg-background px-6 pt-6 pb-4">
+      <div className={`shrink-0 border-b bg-background px-4 py-3 transition-colors duration-150 ${scrollEdges.top ? "border-border" : "border-transparent"}`}>
         <h2 className="mb-4 text-lg font-semibold">Manual Entry</h2>
         <TabsList className="w-full">
           <TabsTrigger value="regular" className="flex-1 gap-2">
@@ -451,7 +453,7 @@ export function ManualEntryForm({ onSuccess, token, groups: initialGroups }: Man
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 min-h-0">
+      <div ref={scrollEdges.ref} onScroll={scrollEdges.onScroll} className="flex-1 overflow-y-auto px-6 py-4 min-h-0">
           {/* ── Regular Entry ── */}
           <TabsContent value="regular" className="mt-0">
             <form id="regular-form" onSubmit={handleRegularSubmit} className="space-y-6">
@@ -692,7 +694,7 @@ export function ManualEntryForm({ onSuccess, token, groups: initialGroups }: Man
       </div>
 
       {/* Sticky Footer */}
-      <div className="shrink-0 border-t bg-background px-6 py-4">
+      <div className={`shrink-0 border-t bg-background px-4 py-3 transition-colors duration-150 ${scrollEdges.bottom ? "border-border" : "border-transparent"}`}>
         {activeTab === "regular" ? (
           <Button type="submit" form="regular-form" disabled={isSubmittingRegular} className="w-full">
             {isSubmittingRegular ? <><Loader2 className="mr-2 size-4 animate-spin" />Saving...</> : "Save Entry"}

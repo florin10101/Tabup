@@ -31,7 +31,7 @@ export function GuideReturnBar() {
     <div
       role="region"
       aria-label="Guide in progress"
-      className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[60] flex justify-center px-4 md:bottom-6"
+      className="pointer-events-none absolute inset-x-0 bottom-[calc(var(--safe-bottom)+5rem)] z-[60] flex justify-center px-4 md:bottom-6"
     >
       <NativeSlotGroup id="guide.bar" group="guide.bar" className="pointer-events-auto flex w-full max-w-xs items-center justify-between gap-2 rounded-full border bg-background/95 p-1.5 shadow-lg backdrop-blur">
         <NativeSlot id="guide.back" group="guide.bar" order={0} label="Back to guide" symbol="chevron.left" onPress={() => navigate(guide.href)}>

@@ -12,6 +12,27 @@
  * reference --color-* directly. Every value here is an unmodified Tailwind default;
  * the name is the Tailwind step it came from.
  */
+/* Installed PWAs draw under the home indicator; Safari tabs already avoid it. */
+:root {
+  --safe-bottom: 0px;
+}
+@media (display-mode: standalone) {
+  :root {
+    /* The full inset (~34px) reads too tall; trim it but keep clearance for the home indicator. */
+    --safe-bottom: max(calc(env(safe-area-inset-bottom, 0px) - 1.25rem), 0px);
+  }
+  :root[data-keyboard-open='true'] {
+    --safe-bottom: 0px;
+  }
+}
+/* Production iOS draws under the home indicator (contentInset: never). */
+html[data-native='ios'] {
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html[data-native='ios'][data-keyboard-open='true'] {
+  --safe-bottom: 0px;
+}
+
 :root {
   --font-geist-sans: 'Geist', 'Geist Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-geist-mono: 'Geist Mono', 'Geist Mono Fallback', monospace;

@@ -397,9 +397,13 @@ Receipts often do NOT balance exactly (bag fees, tax-inclusive prices, rounding,
 - NEVER add an item that is not printed, and NEVER change a printed amount, just to make the math balance.`;
 
 /** Extraction prompt plus the date context v0 appends on every image/PDF scan. */
-function buildReceiptExtractionPrompt(basePrompt = RECEIPT_EXTRACTION_PROMPT) {
+function buildReceiptExtractionPrompt(pageCount = 1, basePrompt = RECEIPT_EXTRACTION_PROMPT) {
   const today = new Date().toISOString().slice(0, 10);
-  return `${basePrompt}
+  const pagesNote =
+    pageCount > 1
+      ? `\n\n## MULTIPLE PAGES\nThe ${pageCount} attached images/documents are consecutive pages of ONE single expense (e.g. a multi-page invoice or repair order). Return ONE combined receipt: merge the line items from every page, take the grand total, tax and date from wherever they are printed, and never count an item or total twice if it is repeated on more than one page.`
+      : '';
+  return `${basePrompt}${pagesNote}
 
 ## CONTEXT
 Today's date is ${today}. A receipt date can never be after today. Assume US date order (MM/DD/YYYY) unless the receipt clearly shows otherwise (e.g., a first number above 12, or a month name).`;

@@ -44,7 +44,7 @@ export function ClosingSection() {
 export function MarketingFooter() {
   return (
     <footer>
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground sm:flex-row sm:px-8">
+      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 pb-[max(2rem,var(--safe-bottom))] text-sm text-muted-foreground sm:flex-row sm:px-8">
         <span>&copy; 2026 Tab Up Technologies LLC</span>
         <nav aria-label="Footer" className="flex items-center gap-5">
           <Link to="/terms" className="transition-colors hover:text-foreground">

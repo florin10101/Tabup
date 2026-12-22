@@ -434,7 +434,12 @@ router.post('/identity-signals', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'Missing type or value' });
     }
 
-    const normalizedValue = typeof signal_value === 'string' ? signal_value.trim() : signal_value;
+    const VALID_SIGNAL_TYPES = ['name', 'card_last_four', 'address'];
+    if (!VALID_SIGNAL_TYPES.includes(signal_type)) {
+      return res.status(400).json({ error: 'Invalid signal type' });
+    }
+
+    let normalizedValue = typeof signal_value === 'string' ? signal_value.trim() : signal_value;
     if (!normalizedValue) {
       return res.status(400).json({ error: 'Missing type or value' });
     }
@@ -448,6 +453,24 @@ router.post('/identity-signals', requireAuth, async (req, res) => {
         return res.status(400).json({
           error: `Name must be ${MAX_FULL_NAME_LENGTH} characters or fewer`,
         });
+      }
+    } else if (signal_type === 'card_last_four') {
+      const VALID_ISSUERS = ['visa', 'mastercard', 'amex', 'discover'];
+      const parts = String(normalizedValue).split(':');
+      if (parts.length !== 2) {
+        return res.status(400).json({ error: 'Card must include issuer and last 4 digits' });
+      }
+      const [issuer, digits] = parts;
+      if (!VALID_ISSUERS.includes(issuer.toLowerCase()) || !/^\d{4}$/.test(digits.replace(/\D/g, '').slice(-4))) {
+        return res.status(400).json({ error: 'Invalid card issuer or last 4 digits' });
+      }
+      normalizedValue = `${issuer.toLowerCase()}:${digits.replace(/\D/g, '').slice(-4)}`;
+    } else if (signal_type === 'address') {
+      if (normalizedValue.length < 5) {
+        return res.status(400).json({ error: 'Address must be at least 5 characters' });
+      }
+      if (normalizedValue.length > 200) {
+        return res.status(400).json({ error: 'Address must be less than 200 characters' });
       }
     }
     
@@ -563,10 +586,30 @@ router.post('/email-aliases', requireAuth, async (req, res) => {
     const uid = req.user.uid;
     const { email } = req.body;
     
-    if (!email) return res.status(400).json({ error: 'Missing email' });
+    if (!email || typeof email !== 'string') return res.status(400).json({ error: 'Email is required' });
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      return res.status(400).json({ error: 'Invalid email format' });
+    }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    if (!normalizedEmail) return res.status(400).json({ error: 'Missing email' });
+    const userRecord = await auth.getUser(uid);
+    if (userRecord.email?.toLowerCase() === normalizedEmail) {
+      return res.status(400).json({ error: 'This is already your primary email' });
+    }
+
+    try {
+      await auth.getUserByEmail(normalizedEmail);
+      return res.status(400).json({ error: 'This email is already associated with another account' });
+    } catch (error) {
+      if (error?.code !== 'auth/user-not-found') throw error;
+    }
+
+    const existingAlias = await db.collection('email_aliases').where('email', '==', normalizedEmail).limit(1).get();
+    if (!existingAlias.empty) {
+      return res.status(400).json({ error: 'This email alias already exists' });
+    }
     
     const newDoc = {
       user_id: uid,

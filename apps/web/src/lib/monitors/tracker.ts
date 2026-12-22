@@ -18,6 +18,10 @@ export interface TrendPoint {
   value: number | null
   /** Receipts that landed in this bucket. */
   count: number
+  /** Sum of purchase amounts in this bucket, before returns. */
+  purchased: number
+  /** Magnitude of returns/refunds in this bucket (always >= 0). */
+  returned: number
 }
 
 export interface TrendChange {
@@ -158,7 +162,7 @@ export function buildTrend({
     let bucket = buckets.get(key)
     if (!bucket) {
       bucket = {
-        point: { key, label: bucketLabel(bucketDate, granularity, spansYears), value: null, count: 0 },
+        point: { key, label: bucketLabel(bucketDate, granularity, spansYears), value: null, count: 0, purchased: 0, returned: 0 },
         spend: 0,
         itemSum: 0,
         itemCount: 0,
@@ -189,6 +193,8 @@ export function buildTrend({
 
     const bucket = ensure(utcDate(date))
     bucket.point.count += 1
+    if (amount < 0) bucket.point.returned += -amount
+    else bucket.point.purchased += amount
     bucket.spend += amount
     totalSpend += amount
     totalReceiptSum += amount
@@ -204,6 +210,8 @@ export function buildTrend({
   const points: TrendPoint[] = order.map((key) => {
     const bucket = buckets.get(key)!
     const { point } = bucket
+    point.purchased = Number(point.purchased.toFixed(2))
+    point.returned = Number(point.returned.toFixed(2))
     if (metric === "spend") {
       point.value = Number(bucket.spend.toFixed(2))
     } else if (metric === "purchases") {

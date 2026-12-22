@@ -125,7 +125,7 @@ export function ChatsPanel({
       </div>
 
       <div
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-2"
         onScroll={(e) => setScrolled((e.currentTarget as HTMLDivElement).scrollTop > 0)}
       >
         {isLoading ? (

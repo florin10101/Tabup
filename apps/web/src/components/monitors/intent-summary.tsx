@@ -226,8 +226,10 @@ function DateSummary({ intent, onChange }: { intent: DateIntent; onChange: (i: D
       <Field label="Due date" htmlFor="signal-due-date">
         <button id="signal-due-date" type="button" onClick={() => setOpen(true)}
           className={cn(inputClassName, "flex items-center gap-2 text-left")}>
-          <CalendarIcon className="size-4 text-muted-foreground" />
-          {dueDate ? format(dueDate, "MMM d, yyyy") : "Select date"}
+          <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
+          <span className={dueDate ? "text-foreground" : "text-muted-foreground"}>
+            {dueDate ? format(dueDate, "MMM d, yyyy") : "Select date"}
+          </span>
         </button>
         <DatePickerDialog open={open} onOpenChange={setOpen} title="Due Date" value={dueDate}
           onApply={(date) => onChange({ ...intent, dueDate: format(date, "yyyy-MM-dd") })} />
