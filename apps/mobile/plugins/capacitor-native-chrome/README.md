@@ -42,7 +42,7 @@ Native decides placement from the group name (`ChromeLayout.swift`). Exact names
 | --- | --- | --- |
 | `*.header.leading`, `header.leading` | top leading | separate glass buttons |
 | `*.header.trailing`, `header.trailing`, `chats.header` | top trailing | separate glass buttons |
-| `home.tabs` | top center | one capsule, selected option highlighted |
+| `home.tabs` | below the header, full width | one capsule, selected option highlighted |
 | `floating.leading` | bottom leading | one capsule (camera / + / search) |
 | `floating.trailing` | bottom trailing | prominent glass button |
 | `search.bar`, `assistant.composer` | bottom, full width | one capsule with a native text field |

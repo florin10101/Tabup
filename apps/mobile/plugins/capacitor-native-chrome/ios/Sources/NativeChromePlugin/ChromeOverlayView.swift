@@ -14,6 +14,7 @@ final class ChromeOverlayView: UIView {
     private var controls: [String: SlotControl] = [:]
     private var pills: [String: PillView] = [:]
     private var stacks: [Region: UIStackView] = [:]
+    private var belowHeaderTop: NSLayoutConstraint?
     private var signature = ""
     private var reportedInsets: (top: CGFloat, bottom: CGFloat) = (-1, -1)
 
@@ -32,7 +33,22 @@ final class ChromeOverlayView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        positionBelowHeader()
         reportInsets()
+    }
+
+    /// Keep Activity / Signals under the header row, matching the web home layout.
+    private func positionBelowHeader() {
+        guard let belowHeaderTop else { return }
+        let headerRegions: [Region] = [.topLeading, .topCenter, .topTrailing]
+        let headerBottom = headerRegions.compactMap { region -> CGFloat? in
+            guard let stack = stacks[region], !stack.isHidden else { return nil }
+            return stack.frame.maxY
+        }.max()
+        let next = (headerBottom ?? (safeAreaInsets.top + 52)) - safeAreaInsets.top + edgeGap
+        if abs(belowHeaderTop.constant - next) > 0.5 {
+            belowHeaderTop.constant = next
+        }
     }
 
     // MARK: Update
@@ -93,7 +109,8 @@ final class ChromeOverlayView: UIView {
             case .pill, .segment:
                 let pill = pills[plan.name] ?? PillView()
                 pills[plan.name] = pill
-                pill.setMembers(views, stretches: plan.members.contains { $0.isInput })
+                let stretches = plan.members.contains { $0.isInput } || plan.region == .belowHeader
+                pill.setMembers(views, stretches: stretches)
                 stack.addArrangedSubview(pill)
             }
         }
@@ -112,14 +129,18 @@ final class ChromeOverlayView: UIView {
         let stack = UIStackView()
         stack.axis = .horizontal
         stack.spacing = 8
-        stack.alignment = .center
+        stack.alignment = region == .belowHeader ? .fill : .center
         stack.isHidden = true
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
 
         let safe = safeAreaLayoutGuide
         var constraints: [NSLayoutConstraint] = []
-        if region.isTop {
+        if region == .belowHeader {
+            let top = stack.topAnchor.constraint(equalTo: safe.topAnchor, constant: 60)
+            belowHeaderTop = top
+            constraints.append(top)
+        } else if region.isTop {
             constraints.append(stack.topAnchor.constraint(equalTo: safe.topAnchor, constant: edgeGap))
         } else {
             constraints.append(stack.bottomAnchor.constraint(equalTo: keyboardLayoutGuide.topAnchor, constant: -edgeGap))
@@ -131,7 +152,7 @@ final class ChromeOverlayView: UIView {
             constraints.append(stack.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -margin))
         case .topCenter, .bottomCenter:
             constraints.append(stack.centerXAnchor.constraint(equalTo: safe.centerXAnchor))
-        case .bottomFill:
+        case .belowHeader, .bottomFill:
             constraints.append(stack.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: margin))
             constraints.append(stack.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -margin))
         }
@@ -143,8 +164,11 @@ final class ChromeOverlayView: UIView {
         var top: CGFloat = 0
         var bottom: CGFloat = 0
         for (region, stack) in stacks where !stack.isHidden {
-            let extent = stack.bounds.height + edgeGap
-            if region.isTop { top = max(top, extent) } else { bottom = max(bottom, extent) }
+            if region.isTop {
+                top = max(top, stack.frame.maxY - safeAreaInsets.top)
+            } else {
+                bottom = max(bottom, stack.bounds.height + edgeGap)
+            }
         }
         guard top != reportedInsets.top || bottom != reportedInsets.bottom else { return }
         reportedInsets = (top, bottom)

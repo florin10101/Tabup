@@ -48,7 +48,7 @@ npx cap open ios
 
 ## Liquid Glass
 
-Native chrome comes from the local `capacitor-native-chrome` plugin (`NativeChrome`). The website publishes slot descriptors; the plugin draws those controls over the WebView (Liquid Glass on iOS 26, system material on earlier iOS). `tabup-liquid-glass` stays only for shell injection (splash, status bar, keyboard, safe area). There is no `ios/` folder in this checkout; create a fresh one on the Mac with the commands above so Xcode picks up `NativeChrome`. Then set the development team again. The bundle id stays `com.receiptly.app`. Use Xcode 26+ for real Liquid Glass; older Xcode still compiles and falls back to system materials.
+Native chrome comes from the local `capacitor-native-chrome` plugin (`NativeChrome`). The website publishes slot descriptors; the plugin draws those controls over the WebView (Liquid Glass on iOS 26, system material on earlier iOS). Swapped home chrome keeps the website layout: icon buttons in the header, Activity / Signals under the header, and the launcher at the bottom. `tabup-liquid-glass` stays only for shell injection (splash, status bar, keyboard, safe area). There is no `ios/` folder in this checkout; create a fresh one on the Mac with the commands above so Xcode picks up `NativeChrome`. Then set the development team again. The bundle id stays `com.receiptly.app`. Use Xcode 26+ for real Liquid Glass; older Xcode still compiles and falls back to system materials.
 
 `src/tabup-shell-inject.js` still hides the splash, tracks the keyboard, and pads the status bar. It is no longer paired with `tabup-launcher-inject.js`. Keep the shell script copy under `plugins/liquid-glass/ios/Sources/LiquidGlassPlugin/assets/` identical to `src/tabup-shell-inject.js`.
 

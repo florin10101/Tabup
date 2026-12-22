@@ -9,6 +9,8 @@ alwaysApply: true
 
 Native chrome is drawn by the local `capacitor-native-chrome` plugin (`NativeChrome`). On iOS it swaps every slot the web app publishes. The website and Android keep the HTML controls.
 
+Swapped Liquid Glass controls must keep the same home layout as the responsive website: header account and chat history stay icon buttons on the sides, the logo stays centered, and Activity / Signals stays a full-width switcher under the header.
+
 ## Native chrome
 
 Wrap only these chrome controls in `NativeSlot` / `NativeSlotGroup` from `@/components/native/native-slot`:

@@ -80,7 +80,12 @@ final class PillView: CapsuleEffectView {
 
     func setMembers(_ views: [UIView], stretches: Bool) {
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        views.forEach { stack.addArrangedSubview($0) }
+        stack.distribution = stretches ? .fillEqually : .fill
+        views.forEach { view in
+            view.setContentHuggingPriority(stretches ? .defaultLow : .required, for: .horizontal)
+            stack.addArrangedSubview(view)
+        }
         setContentHuggingPriority(stretches ? .defaultLow : .required, for: .horizontal)
+        setContentCompressionResistancePriority(stretches ? .defaultLow : .required, for: .horizontal)
     }
 }

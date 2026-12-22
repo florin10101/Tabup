@@ -77,9 +77,12 @@ final class SlotControl: NSObject, UITextFieldDelegate {
         }
         config.cornerStyle = .capsule
 
+        // Segmented switchers match the web control: labels only. Header buttons
+        // with an SF Symbol stay icon-only.
         let showsTitle = d.symbol == nil || style == .segment
+        let showsSymbol = style != .segment
         let symbolConfig = UIImage.SymbolConfiguration(pointSize: isShutter ? 40 : 17, weight: isShutter ? .regular : .semibold)
-        config.image = d.symbol.flatMap { UIImage(systemName: $0, withConfiguration: symbolConfig) }
+        config.image = showsSymbol ? d.symbol.flatMap { UIImage(systemName: $0, withConfiguration: symbolConfig) } : nil
         config.title = showsTitle ? d.label : nil
         config.imagePadding = 6
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
