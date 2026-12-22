@@ -7,8 +7,8 @@ import { isNativeIOS, subscribeToNative } from '@/lib/native/bridge'
  * layouts can reserve space with `var(--native-inset-top, 0px)` instead of
  * depending on DOM geometry reported back over the bridge.
  *
- * On iOS every published slot is drawn by the native chrome plugin, so the
- * matching HTML controls stay mounted and inert.
+ * On iOS only groups listed in `NATIVE_CHROME_GROUPS` are drawn by the native
+ * chrome plugin. The matching HTML controls stay mounted and inert.
  */
 export function NativeChromeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {

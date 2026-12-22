@@ -6,7 +6,8 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
  * Web owns state, native owns rendering of swapped controls. The web side
  * never sends geometry: it publishes the live slots, and native diffs by `id`.
  *
- * On iOS the Capacitor `NativeChrome` plugin draws every published slot.
+ * On iOS the Capacitor `NativeChrome` plugin draws only the groups listed in
+ * `NATIVE_CHROME_GROUPS`. An empty list keeps every HTML control in place.
  * The website, Android, and any non-native host keep the HTML controls.
  *
  * Swift plugin ("NativeChrome") implements:
@@ -59,8 +60,17 @@ function getPlugin(): NativeChromePlugin {
 }
 
 const EMPTY_GROUPS: readonly string[] = Object.freeze([])
-const ALL_GROUPS: readonly string[] = Object.freeze(['*'])
-let supportedGroups: readonly string[] = isNativeIOS() ? ALL_GROUPS : EMPTY_GROUPS
+
+/**
+ * Groups that iOS may swap for native Liquid Glass. Empty means no automatic
+ * swap. Add a group name here to turn that control native later, for example
+ * `header.leading`, `header.trailing`, `home.tabs`, `floating.leading`,
+ * `floating.trailing`, `settings.header.leading`, `settings.header.trailing`,
+ * `chats.header.trailing`. Use `*` to swap every published group.
+ */
+export const NATIVE_CHROME_GROUPS: readonly string[] = Object.freeze([])
+
+let supportedGroups: readonly string[] = EMPTY_GROUPS
 const groupListeners = new Set<() => void>()
 
 function sameGroups(a: readonly string[], b: readonly string[]) {
@@ -136,8 +146,10 @@ export function removeSlot(id: string) {
 
 export function subscribeToNative(onInsets: (insets: NativeInsets) => void): () => void {
   if (!isNativeIOS()) return () => {}
-  setSupportedGroups(ALL_GROUPS)
+  setSupportedGroups(NATIVE_CHROME_GROUPS)
   const native = getPlugin()
+  // Drop any native controls left from an earlier session before slots republish.
+  native.update({ slots: [] }).catch(() => {})
   const pending = [
     native.addListener('action', ({ id }) => handlers.get(id)?.()),
     native.addListener('input', ({ id, value }) => inputHandlers.get(id)?.(value)),

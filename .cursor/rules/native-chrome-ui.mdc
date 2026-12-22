@@ -7,13 +7,13 @@ alwaysApply: true
 
 `apps/web` is the product UI for both the website and the iOS app. The Capacitor shell in `apps/mobile` loads the live site, so every new or updated UI component in `apps/web` is also the iOS UI.
 
-Native chrome is drawn by the local `capacitor-native-chrome` plugin (`NativeChrome`). On iOS it swaps every slot the web app publishes. The website and Android keep the HTML controls.
+Native chrome is drawn by the local `capacitor-native-chrome` plugin (`NativeChrome`). On iOS it swaps only the groups listed in `NATIVE_CHROME_GROUPS` in `apps/web/src/lib/native/bridge.ts`. That list starts empty, so wrapped controls stay HTML until a group is added. The website and Android keep the HTML controls.
 
 Swapped Liquid Glass controls must keep the same home layout as the responsive website: header account and chat history stay icon buttons on the sides, the logo stays centered, and Activity / Signals stays a full-width switcher under the header.
 
 ## Native chrome
 
-Wrap only these chrome controls in `NativeSlot` / `NativeSlotGroup` from `@/components/native/native-slot`:
+These chrome controls may be wrapped in `NativeSlot` / `NativeSlotGroup` from `@/components/native/native-slot`. Wrapping does not swap them until their group is listed in `NATIVE_CHROME_GROUPS`:
 
 - Home account and chat history
 - Activity / Signals tabs
