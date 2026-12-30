@@ -12,6 +12,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
  *
  * Swift plugin ("NativeChrome") implements:
  *   - update({ slots })                         // idempotent, diff by id
+ *   - layout({ items, scrollX, scrollY })       // geometry from the injected tracker
  *   - event "action"  -> { id }
  *   - event "input"   -> { id, value }
  *   - event "insets"  -> NativeInsets
@@ -44,6 +45,7 @@ export interface NativeInsets {
 
 interface NativeChromePlugin {
   update(options: { slots: NativeSlotDescriptor[] }): Promise<void>
+  layout(options: { items: unknown[]; scrollX: number; scrollY: number }): Promise<void>
   addListener(eventName: 'action', cb: (event: { id: string }) => void): Promise<PluginListenerHandle>
   addListener(eventName: 'input', cb: (event: { id: string; value: string }) => void): Promise<PluginListenerHandle>
   addListener(eventName: 'insets', cb: (event: NativeInsets) => void): Promise<PluginListenerHandle>
@@ -66,9 +68,9 @@ const EMPTY_GROUPS: readonly string[] = Object.freeze([])
  * swap. Add a group name here to turn that control native later, for example
  * `header.leading`, `header.trailing`, `home.tabs`, `floating.leading`,
  * `floating.trailing`, `settings.header.leading`, `settings.header.trailing`,
- * `chats.header.trailing`. Use `*` to swap every published group.
+ * `chats.header`. Use `*` to swap every published group.
  */
-export const NATIVE_CHROME_GROUPS: readonly string[] = Object.freeze([])
+export const NATIVE_CHROME_GROUPS: readonly string[] = Object.freeze(['*'])
 
 let supportedGroups: readonly string[] = EMPTY_GROUPS
 const groupListeners = new Set<() => void>()

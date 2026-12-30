@@ -50,6 +50,7 @@ import { ForwardToRow } from '@/components/settings/forward-to-row'
 import { AppearanceSettings } from '@/components/settings/appearance-settings'
 import { BillingSection } from '@/components/billing/billing-section'
 import { SettingsHeader } from '@/components/settings/settings-header'
+import { NativeSlot } from '@/components/native/native-slot'
 import { useScrollEdges } from '@/hooks/use-scroll-edges'
 import { SETTINGS_SECTION_TITLES, type SettingsSection } from '@/lib/settings/sections'
 import {
@@ -2275,17 +2276,38 @@ export function SettingsSections({ section }: { section: SettingsSection }) {
             </div>
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter stacked>
-            <Button variant="outline" onClick={() => setDeleteAccountOpen(false)} disabled={isDeletingAccount}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDeleteAccount}
-              disabled={deleteConfirmText !== 'DELETE' || isDeletingAccount}
+            <NativeSlot
+              id="modal.deleteAccount.cancel"
+              group="modal.footer.leading"
+              order={0}
+              label="Cancel"
+              symbol="xmark"
+              disabled={isDeletingAccount}
+              onPress={() => setDeleteAccountOpen(false)}
             >
-              {isDeletingAccount ? <Spinner className="size-4 mr-2" /> : <Trash2 className="size-4 mr-2" />}
-              Delete my account
-            </Button>
+              <Button variant="outline" onClick={() => setDeleteAccountOpen(false)} disabled={isDeletingAccount}>
+                Cancel
+              </Button>
+            </NativeSlot>
+            <NativeSlot
+              id="modal.deleteAccount.confirm"
+              group="modal.footer.trailing"
+              order={1}
+              label="Delete my account"
+              symbol="trash"
+              prominent
+              disabled={deleteConfirmText !== 'DELETE' || isDeletingAccount}
+              onPress={handleDeleteAccount}
+            >
+              <Button
+                variant="destructive"
+                onClick={handleDeleteAccount}
+                disabled={deleteConfirmText !== 'DELETE' || isDeletingAccount}
+              >
+                {isDeletingAccount ? <Spinner className="size-4 mr-2" /> : <Trash2 className="size-4 mr-2" />}
+                Delete my account
+              </Button>
+            </NativeSlot>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
       </ResponsiveDialog>

@@ -48,7 +48,11 @@ npx cap open ios
 
 ## Liquid Glass
 
-Native chrome comes from the local `capacitor-native-chrome` plugin (`NativeChrome`). The website publishes slot descriptors; the plugin draws those controls over the WebView (Liquid Glass on iOS 26, system material on earlier iOS). Swapped home chrome keeps the website layout: icon buttons in the header, Activity / Signals under the header, and the launcher at the bottom. `tabup-liquid-glass` stays only for shell injection (splash, status bar, keyboard, safe area). There is no `ios/` folder in this checkout; create a fresh one on the Mac with the commands above so Xcode picks up `NativeChrome`. Then set the development team again. The bundle id stays `com.receiptly.app`. Use Xcode 26+ for real Liquid Glass; older Xcode still compiles and falls back to system materials.
+Native chrome comes from the local `capacitor-native-chrome` plugin (`NativeChrome`). The website publishes slot descriptors; the plugin's `ChromeTracker` measures each `NativeSlot` placeholder and draws Liquid Glass (iOS 26) or system material on that rect. Swapped home chrome keeps the website layout: icon buttons in the header, Activity / Signals under the header, and the launcher at the bottom.
+
+`tabup-liquid-glass` still injects splash / status bar / keyboard / safe-area helpers as a fallback. After `npx cap add ios` on a Mac, copy `ios-shell/` into the App target (`SafeAreaContainerViewController` as the storyboard root) so splash handoff, keyboard lift for native fields, and 120 Hz rendering match the client build. Keep Capacitor 9; do not copy the POC `Package.swift`.
+
+There is no `ios/` folder in this Windows checkout; create a fresh one on the Mac with the commands above so Xcode picks up `NativeChrome`, then copy `ios-shell/` as described in `ios-shell/README.md`. Set the development team again. The bundle id stays `com.receiptly.app`. Use Xcode 26+ for real Liquid Glass; older Xcode still compiles and falls back to system materials.
 
 `src/tabup-shell-inject.js` still hides the splash, tracks the keyboard, and pads the status bar. It is no longer paired with `tabup-launcher-inject.js`. Keep the shell script copy under `plugins/liquid-glass/ios/Sources/LiquidGlassPlugin/assets/` identical to `src/tabup-shell-inject.js`.
 

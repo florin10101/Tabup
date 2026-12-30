@@ -4,13 +4,11 @@ import Foundation
 /// decided here from the group name.
 enum Region: CaseIterable {
     case topLeading, topCenter, topTrailing
-    /// Full-width row under the header, matching in-page switchers such as Activity / Signals.
-    case belowHeader
     case bottomLeading, bottomCenter, bottomTrailing, bottomFill
 
     var isTop: Bool {
         switch self {
-        case .topLeading, .topCenter, .topTrailing, .belowHeader: return true
+        case .topLeading, .topCenter, .topTrailing: return true
         default: return false
         }
     }
@@ -36,7 +34,7 @@ struct GroupPlan {
 enum ChromeLayout {
     /// Exact group names win over the suffix rules below. Edit this table to move a group.
     static let overrides: [String: (region: Region, style: Style)] = [
-        "home.tabs": (.belowHeader, .segment),
+        "home.tabs": (.topCenter, .segment),
         "chats.header": (.topTrailing, .standalone),
         "floating.leading": (.bottomLeading, .pill),
         "floating.trailing": (.bottomTrailing, .standalone),
@@ -66,12 +64,9 @@ enum ChromeLayout {
     private static func inferred(name: String, members: [SlotDescriptor]) -> (region: Region, style: Style) {
         let isHeader = name.contains(".header") || name.hasPrefix("header.")
         let isFooter = name.contains(".footer") || name.hasSuffix(".footer")
-        // Header and footer buttons stay icon controls even when `selected` is set
-        // (for example the chat-history toggle). Segment style is reserved for
-        // in-page switchers such as `home.tabs`.
-        let style: Style = (isHeader || isFooter)
-            ? .standalone
-            : (members.contains { $0.selected != nil } ? .segment : .standalone)
+        // A lone button with a `selected` state is a toggle, not a segmented
+        // control; only groups of several selectable options become segments.
+        let style: Style = members.count > 1 && members.contains { $0.selected != nil } ? .segment : .standalone
 
         if isHeader {
             if name.hasSuffix("leading") { return (.topLeading, style) }

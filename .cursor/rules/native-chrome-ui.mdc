@@ -1,5 +1,5 @@
 ---
-description: Web UI is also the iOS app UI; only marked chrome is swapped for native controls
+description: Web UI is also the iOS app UI; marked chrome is swapped for native Liquid Glass
 alwaysApply: true
 ---
 
@@ -7,22 +7,30 @@ alwaysApply: true
 
 `apps/web` is the product UI for both the website and the iOS app. The Capacitor shell in `apps/mobile` loads the live site, so every new or updated UI component in `apps/web` is also the iOS UI.
 
-Native chrome is drawn by the local `capacitor-native-chrome` plugin (`NativeChrome`). On iOS it swaps only the groups listed in `NATIVE_CHROME_GROUPS` in `apps/web/src/lib/native/bridge.ts`. That list starts empty, so wrapped controls stay HTML until a group is added. The website and Android keep the HTML controls.
+Native chrome is drawn by the local `capacitor-native-chrome` plugin (`NativeChrome`). On iOS it swaps the groups listed in `NATIVE_CHROME_GROUPS` in `apps/web/src/lib/native/bridge.ts`. `['*']` swaps every published group so the iOS app matches the POC Liquid Glass chrome. The website and Android keep the HTML controls.
 
 Swapped Liquid Glass controls must keep the same home layout as the responsive website: header account and chat history stay icon buttons on the sides, the logo stays centered, and Activity / Signals stays a full-width switcher under the header.
 
 ## Native chrome
 
-These chrome controls may be wrapped in `NativeSlot` / `NativeSlotGroup` from `@/components/native/native-slot`. Wrapping does not swap them until their group is listed in `NATIVE_CHROME_GROUPS`:
+These chrome controls are wrapped in `NativeSlot` / `NativeSlotGroup` from `@/components/native/native-slot`:
 
 - Home account and chat history
 - Activity / Signals tabs
 - Camera / add / search pill and Ask AI
 - Settings back and close
-- Chats panel close
-- Sheet close, Clear, and confirm
+- Chats panel new and close
+- Sheet close, back, Clear, confirm, and destructive
+- Camera close, flash, shutter, and done
+- Assistant composer, attach, send, back, new, and close
+- Search input, Deep Search, and close
+- Onboarding back, skip, and continue
+- Receipt header, footer, and fullscreen viewer chrome
+- Signal header and footer
+- Help back/close and screenshot close
+- Duplicate-receipt close, keep, and delete
 
-Every other control stays a plain web component. Do not wrap date-range chips, filters, lists, calendars, search, camera, assistant, receipt chrome, or page body.
+Do not wrap date-range chips, filters, lists, calendars, or page body.
 
 - Keep the HTML control mounted as `children` so layout does not shift.
 - Wire `onPress` to the same handler as the HTML click. Give each slot a stable `id`, a `group`, an accessible `label`, and an SF Symbol `symbol` when the control is icon-like.
@@ -30,6 +38,6 @@ Every other control stays a plain web component. Do not wrap date-range chips, f
 
 ```tsx
 <NativeSlot id="settings.back" group="settings.header.leading" label="Back" symbol="chevron.left" onPress={goBack}>
-  <button type="button" onClick={goBack} aria-label="Back">…</button>
+ <button type="button" onClick={goBack} aria-label="Back">…</button>
 </NativeSlot>
 ```

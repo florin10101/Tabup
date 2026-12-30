@@ -80,12 +80,29 @@ final class PillView: CapsuleEffectView {
 
     func setMembers(_ views: [UIView], stretches: Bool) {
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        stack.distribution = stretches ? .fillEqually : .fill
-        views.forEach { view in
-            view.setContentHuggingPriority(stretches ? .defaultLow : .required, for: .horizontal)
-            stack.addArrangedSubview(view)
-        }
+        views.forEach { stack.addArrangedSubview($0) }
         setContentHuggingPriority(stretches ? .defaultLow : .required, for: .horizontal)
-        setContentCompressionResistancePriority(stretches ? .defaultLow : .required, for: .horizontal)
+    }
+}
+
+/// Glass capsule positioned by frame (geometry mode): members are placed at
+/// explicit frames inside it instead of being stacked.
+final class FramePillView: CapsuleEffectView {
+    convenience init() { self.init(effect: Glass.capsuleEffect()) }
+
+    /// Fixed corner radius for a card (e.g. the chat composer); nil keeps the capsule.
+    var cardRadius: CGFloat? {
+        didSet {
+            guard cardRadius != oldValue else { return }
+            #if compiler(>=6.2)
+            if #available(iOS 26.0, *) { cornerConfiguration = cardRadius.map { .corners(radius: .fixed($0)) } ?? .capsule() }
+            #endif
+            setNeedsLayout()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if !Glass.isAvailable, let cardRadius { layer.cornerRadius = cardRadius }
     }
 }

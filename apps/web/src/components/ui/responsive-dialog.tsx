@@ -230,17 +230,26 @@ function ResponsiveDialogHeader({
       )}
     >
       {onBack && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="size-8 shrink-0"
-          onClick={onBack}
+        <NativeSlot
+          id={`modal.back${slotId}`}
+          group="modal.header.leading"
+          label="Back"
+          symbol="chevron.left"
           disabled={backDisabled}
-          aria-label="Back"
+          onPress={onBack}
         >
-          <ChevronLeft className="size-4" />
-        </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-8 shrink-0"
+            onClick={onBack}
+            disabled={backDisabled}
+            aria-label="Back"
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+        </NativeSlot>
       )}
       <div
         className={cn(
@@ -458,19 +467,32 @@ interface ResponsiveDialogHeaderActionProps {
 /** A text button (e.g. Clear) in the header's right side. */
 function ResponsiveDialogHeaderAction({
   label,
+  symbol = 'arrow.counterclockwise',
   onClick,
   disabled = false,
 }: ResponsiveDialogHeaderActionProps) {
+  const slotId = React.useId()
+
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      onClick={onClick}
+    <NativeSlot
+      id={`modal.headerAction${slotId}`}
+      group="modal.header.trailing"
+      order={0}
+      label={label}
+      symbol={symbol}
       disabled={disabled}
-      className="h-8 shrink-0 px-3 text-muted-foreground"
+      onPress={onClick}
     >
-      {label}
-    </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={onClick}
+        disabled={disabled}
+        className="h-8 shrink-0 px-3 text-muted-foreground"
+      >
+        {label}
+      </Button>
+    </NativeSlot>
   )
 }
 
@@ -483,18 +505,30 @@ interface ResponsiveDialogDestructiveProps {
 
 /** The trash icon button a dialog footer uses to delete the item being edited, pinned to the left. */
 function ResponsiveDialogDestructive({ label, onClick, disabled = false }: ResponsiveDialogDestructiveProps) {
+  const slotId = React.useId()
+
   return (
-    <Button
-      type="button"
-      variant="trash"
-      size="icon"
-      onClick={onClick}
+    <NativeSlot
+      id={`modal.destructive${slotId}`}
+      group="modal.footer.leading"
+      order={0}
+      label={label}
+      symbol="trash"
       disabled={disabled}
-      aria-label={label}
-      title={label}
+      onPress={onClick}
     >
-      <Trash2 className="size-4" />
-    </Button>
+      <Button
+        type="button"
+        variant="trash"
+        size="icon"
+        onClick={onClick}
+        disabled={disabled}
+        aria-label={label}
+        title={label}
+      >
+        <Trash2 className="size-4" />
+      </Button>
+    </NativeSlot>
   )
 }
 

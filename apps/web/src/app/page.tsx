@@ -2482,9 +2482,11 @@ function ReceiptParserPageContent() {
                   </span>
                   <span className="text-base font-semibold">Potential Duplicate</span>
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => setDuplicateModalReceipt(null)} aria-label="Close">
-                  <X className="size-4" />
-                </Button>
+                <NativeSlot id="duplicate.close" group="duplicate.header.trailing" label="Close" symbol="xmark" onPress={() => setDuplicateModalReceipt(null)}>
+                  <Button variant="ghost" size="icon" onClick={() => setDuplicateModalReceipt(null)} aria-label="Close">
+                    <X className="size-4" />
+                  </Button>
+                </NativeSlot>
               </div>
             </header>
 
@@ -2613,28 +2615,48 @@ function ReceiptParserPageContent() {
             {/* Fixed footer */}
             <div className="border-t bg-background shrink-0" style={{ paddingBottom: 'var(--safe-bottom)' }}>
               <div className="mx-auto max-w-6xl px-4 py-3 flex flex-row justify-end gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 sm:flex-none"
-                  onClick={async () => {
+                <NativeSlot
+                  id="duplicate.keep"
+                  group="duplicate.footer"
+                  label="Keep"
+                  onPress={async () => {
                     await handleKeepReceipt(flagged)
                     setDuplicateModalReceipt(null)
                   }}
                 >
-                  Keep
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  className="flex-1 sm:flex-none"
-                  onClick={() => {
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 sm:flex-none"
+                    onClick={async () => {
+                      await handleKeepReceipt(flagged)
+                      setDuplicateModalReceipt(null)
+                    }}
+                  >
+                    Keep
+                  </Button>
+                </NativeSlot>
+                <NativeSlot
+                  id="duplicate.delete"
+                  group="duplicate.footer"
+                  label="Delete Duplicate"
+                  onPress={() => {
                     setDuplicateModalReceipt(null)
                     setDeleteReceipt(flagged)
                   }}
                 >
-                  Delete Duplicate
-                </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="flex-1 sm:flex-none"
+                    onClick={() => {
+                      setDuplicateModalReceipt(null)
+                      setDeleteReceipt(flagged)
+                    }}
+                  >
+                    Delete Duplicate
+                  </Button>
+                </NativeSlot>
               </div>
             </div>
           </div>

@@ -100,19 +100,31 @@ export function ChatsPanel({
         <div className="flex items-center justify-between px-4 py-3">
           <h2 className="text-lg font-semibold">Chats</h2>
           <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleNewChat}
-              aria-label="New chat"
-              title="New chat"
-              className="text-muted-foreground"
-            >
-              <Plus className="size-4" />
-            </Button>
             <NativeSlot
+              enabled={enabled}
+              id="chats.new"
+              group="chats.header"
+              order={0}
+              label="New chat"
+              symbol="plus"
+              onPress={handleNewChat}
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleNewChat}
+                aria-label="New chat"
+                title="New chat"
+                className="text-muted-foreground"
+              >
+                <Plus className="size-4" />
+              </Button>
+            </NativeSlot>
+            <NativeSlot
+              enabled={enabled}
               id="chats.close"
-              group="chats.header.trailing"
+              group="chats.header"
+              order={1}
               label="Close chats panel"
               symbol="xmark"
               hidden={!nativeClose}
